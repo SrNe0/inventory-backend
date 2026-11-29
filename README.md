@@ -116,6 +116,23 @@ Hoy está disponible el CRUD de categorías en `/api/v1/categories`:
 
 El listado devuelve un `PagedModel` (`content` y `page`). El tamaño por defecto es 20 y el máximo 100: un `size` mayor se recorta en silencio, así que conviene leer siempre `page.totalElements`. Se puede ordenar con `sort` por `id`, `name`, `createdAt` o `updatedAt` (por defecto `name` ascendente). Los errores usan `application/problem+json` (RFC 9457) y las validaciones añaden `errors` con el campo y el mensaje.
 
+### Productos
+
+| Método | Ruta | Respuestas |
+|---|---|---|
+| `POST` | `/api/v1/products` | `201` (con `Location`), `400`, `409`, `422` |
+| `GET` | `/api/v1/products` | `200`, `400` |
+| `GET` | `/api/v1/products/{id}` | `200`, `400`, `404` |
+| `PUT` | `/api/v1/products/{id}` | `200`, `400`, `404`, `409`, `422` |
+| `DELETE` | `/api/v1/products/{id}` | `204`, `400`, `404` (baja lógica, idempotente) |
+| `POST` | `/api/v1/products/{id}/reactivate` | `200`, `400`, `404` |
+
+- El **SKU** se normaliza (sin espacios y en mayúsculas), es único y no se puede cambiar. El SKU de un producto dado de baja sigue ocupado: el `409` indica cómo reactivarlo.
+- El **stock** se fija al crear. El `PUT` no lo modifica (si se envía, se ignora): cuando existan los movimientos de inventario serán la única forma de cambiarlo.
+- El **precio** admite como máximo 10 dígitos enteros y 2 decimales; con más decimales responde `400` en lugar de redondear.
+- El `PUT` exige la **`version`** que el cliente leyó. Si otra persona modificó el producto entretanto responde `409`: hay que consultarlo de nuevo y reaplicar los cambios.
+- Una categoría inexistente en el cuerpo responde `422` (no `404`: la URL sí existe).
+
 ## Pruebas
 
 ```bash
