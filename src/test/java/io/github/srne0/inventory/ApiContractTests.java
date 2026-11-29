@@ -1,5 +1,6 @@
 package io.github.srne0.inventory;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,6 +9,11 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -93,6 +99,34 @@ class ApiContractTests {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(jsonPath("$.components.schemas.PagedModelCategoryResponse.properties.content").exists())
                 .andExpect(jsonPath("$.components.schemas.PagedModelCategoryResponse.properties.page").exists());
+    }
+
+    @Test
+    @DisplayName("cada endpoint de categorías declara exactamente sus respuestas, y los errores son problem+json")
+    void everyEndpointDeclaresItsResponses() throws Exception {
+        String api = mockMvc.perform(get("/v3/api-docs")).andReturn().getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+
+        Map<String, Set<String>> expected = Map.of(
+                "/api/v1/categories|post", Set.of("201", "400", "409"),
+                "/api/v1/categories|get", Set.of("200", "400"),
+                "/api/v1/categories/{id}|get", Set.of("200", "400", "404"),
+                "/api/v1/categories/{id}|put", Set.of("200", "400", "404", "409"),
+                "/api/v1/categories/{id}|delete", Set.of("204", "404"));
+
+        expected.forEach((operation, codes) -> {
+            String[] parts = operation.split("\\|");
+            String base = "$.paths['" + parts[0] + "']." + parts[1] + ".responses";
+            Map<String, Object> responses = JsonPath.read(api, base);
+
+            assertThat(responses.keySet()).as(operation).isEqualTo(codes);
+            codes.stream().filter(code -> Integer.parseInt(code) >= 400).forEach(code -> {
+                assertThat((String) JsonPath.read(api,
+                        base + "['" + code + "'].content['application/problem+json'].schema['$ref']"))
+                        .as(operation + " " + code)
+                        .isEqualTo("#/components/schemas/ProblemDetail");
+            });
+        });
     }
 
     @Test
