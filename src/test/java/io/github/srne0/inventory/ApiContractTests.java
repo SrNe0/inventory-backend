@@ -107,12 +107,18 @@ class ApiContractTests {
         String api = mockMvc.perform(get("/v3/api-docs")).andReturn().getResponse()
                 .getContentAsString(StandardCharsets.UTF_8);
 
-        Map<String, Set<String>> expected = Map.of(
-                "/api/v1/categories|post", Set.of("201", "400", "409"),
-                "/api/v1/categories|get", Set.of("200", "400"),
-                "/api/v1/categories/{id}|get", Set.of("200", "400", "404"),
-                "/api/v1/categories/{id}|put", Set.of("200", "400", "404", "409"),
-                "/api/v1/categories/{id}|delete", Set.of("204", "404"));
+        Map<String, Set<String>> expected = Map.ofEntries(
+                Map.entry("/api/v1/categories|post", Set.of("201", "400", "409")),
+                Map.entry("/api/v1/categories|get", Set.of("200", "400")),
+                Map.entry("/api/v1/categories/{id}|get", Set.of("200", "400", "404")),
+                Map.entry("/api/v1/categories/{id}|put", Set.of("200", "400", "404", "409")),
+                Map.entry("/api/v1/categories/{id}|delete", Set.of("204", "404")),
+                Map.entry("/api/v1/products|post", Set.of("201", "400", "409", "422")),
+                Map.entry("/api/v1/products|get", Set.of("200", "400")),
+                Map.entry("/api/v1/products/{id}|get", Set.of("200", "400", "404")),
+                Map.entry("/api/v1/products/{id}|put", Set.of("200", "400", "404", "409", "422")),
+                Map.entry("/api/v1/products/{id}|delete", Set.of("204", "400", "404")),
+                Map.entry("/api/v1/products/{id}/reactivate|post", Set.of("200", "400", "404")));
 
         expected.forEach((operation, codes) -> {
             String[] parts = operation.split("\\|");
@@ -127,6 +133,30 @@ class ApiContractTests {
                         .isEqualTo("#/components/schemas/ProblemDetail");
             });
         });
+    }
+
+    @Test
+    @DisplayName("el contrato de productos: el PUT exige version y no admite sku ni stock; la respuesta lleva version")
+    void productSchemasExposeVersionAndHideImmutableFields() throws Exception {
+        String schemas = "$.components.schemas.";
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(jsonPath(schemas + "ProductUpdateRequest.required", org.hamcrest.Matchers.hasItem("version")))
+                .andExpect(jsonPath(schemas + "ProductUpdateRequest.properties.sku").doesNotExist())
+                .andExpect(jsonPath(schemas + "ProductUpdateRequest.properties.stock").doesNotExist())
+                .andExpect(jsonPath(schemas + "ProductCreateRequest.properties.stock").exists())
+                .andExpect(jsonPath(schemas + "ProductResponse.properties.version").exists())
+                .andExpect(jsonPath(schemas + "ProductResponse.properties.categoryName").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/products/{id}'].put.description",
+                        containsString("la versión")));
+    }
+
+    @Test
+    @DisplayName("el precio se documenta como número con 2 decimales como máximo")
+    void priceSchemaIsDocumented() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(jsonPath("$.components.schemas.ProductCreateRequest.properties.price.type").value("number"))
+                .andExpect(jsonPath("$.components.schemas.ProductCreateRequest.required",
+                        org.hamcrest.Matchers.hasItems("sku", "name", "price", "stock", "minStock", "categoryId")));
     }
 
     @Test

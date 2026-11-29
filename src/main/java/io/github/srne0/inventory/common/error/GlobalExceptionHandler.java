@@ -3,12 +3,17 @@ package io.github.srne0.inventory.common.error;
 import io.github.srne0.inventory.category.CategoryNotFoundException;
 import io.github.srne0.inventory.category.DuplicateCategoryNameException;
 import io.github.srne0.inventory.common.pagination.InvalidSortException;
+import io.github.srne0.inventory.product.DuplicateSkuException;
+import io.github.srne0.inventory.product.ProductNotFoundException;
+import io.github.srne0.inventory.product.ReferencedCategoryNotFoundException;
+import io.github.srne0.inventory.product.StaleProductVersionException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -36,6 +41,33 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidSortException.class)
     public ProblemDetail handleInvalidSort(InvalidSortException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(ProductNotFoundException.class)
+    public ProblemDetail handleProductNotFound(ProductNotFoundException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(DuplicateSkuException.class)
+    public ProblemDetail handleDuplicateSku(DuplicateSkuException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(StaleProductVersionException.class)
+    public ProblemDetail handleStaleProductVersion(StaleProductVersionException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    // Segunda red del bloqueo optimista: dos peticiones con la misma versión a la vez.
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ProblemDetail handleOptimisticLocking(ObjectOptimisticLockingFailureException ex) {
+        log.warn("Conflicto de bloqueo optimista", ex);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, StaleProductVersionException.MESSAGE);
+    }
+
+    @ExceptionHandler(ReferencedCategoryNotFoundException.class)
+    public ProblemDetail handleReferencedCategoryNotFound(ReferencedCategoryNotFoundException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
     }
 
     @ExceptionHandler(DuplicateCategoryNameException.class)
