@@ -249,6 +249,37 @@ class ProductApiIntegrationTests {
     }
 
     @Test
+    @DisplayName("el filtro por nombre ignora mayúsculas y trata % como literal")
+    void filterByName() throws Exception {
+        create(createJson("AB-1", "Jugo 100% natural", "1.00", category.getId())).andExpect(status().isCreated());
+        create(createJson("AB-2", "Caja 100 unidades", "1.00", category.getId())).andExpect(status().isCreated());
+
+        mockMvc.perform(get(BASE).param("name", "JUGO"))
+                .andExpect(jsonPath("$.page.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].sku").value("AB-1"));
+        mockMvc.perform(get(BASE).param("name", "100%"))
+                .andExpect(jsonPath("$.page.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].sku").value("AB-1"));
+    }
+
+    @Test
+    @DisplayName("un PUT puede mover el producto a otra categoría y reactivar un activo no cambia la versión")
+    void moveCategoryAndReactivateActive() throws Exception {
+        long id = createAndGetId("AB-1", "Agua");
+        Category other = categoryRepository.save(new Category("Snacks", null));
+
+        mockMvc.perform(put(BASE + "/" + id).contentType(MediaType.APPLICATION_JSON)
+                        .content(updateJson("Agua", other.getId(), 0)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categoryName").value("Snacks"))
+                .andExpect(jsonPath("$.version").value(1));
+
+        mockMvc.perform(post(BASE + "/" + id + "/reactivate"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1));
+    }
+
+    @Test
     @DisplayName("listar productos de varias categorías no hace una consulta por categoría (sin N+1)")
     void listDoesNotCauseNPlusOne() throws Exception {
         for (int c = 1; c <= 4; c++) {
