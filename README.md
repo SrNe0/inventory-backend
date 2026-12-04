@@ -112,7 +112,7 @@ Hoy está disponible el CRUD de categorías en `/api/v1/categories`:
 | `GET` | `/api/v1/categories` | `200`, `400` |
 | `GET` | `/api/v1/categories/{id}` | `200`, `400`, `404` |
 | `PUT` | `/api/v1/categories/{id}` | `200`, `400`, `404`, `409` |
-| `DELETE` | `/api/v1/categories/{id}` | `204`, `404` |
+| `DELETE` | `/api/v1/categories/{id}` | `204`, `404`, `409` (tiene productos, incluidos los dados de baja) |
 
 El listado devuelve un `PagedModel` (`content` y `page`). El tamaño por defecto es 20 y el máximo 100: un `size` mayor se recorta en silencio, así que conviene leer siempre `page.totalElements`. Se puede ordenar con `sort` por `id`, `name`, `createdAt` o `updatedAt` (por defecto `name` ascendente). Los errores usan `application/problem+json` (RFC 9457) y las validaciones añaden `errors` con el campo y el mensaje.
 

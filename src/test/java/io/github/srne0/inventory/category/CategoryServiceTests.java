@@ -32,8 +32,11 @@ class CategoryServiceTests {
     @Mock
     private CategoryRepository repository;
 
+    @Mock
+    private CategoryUsage usage;
+
     private CategoryService service() {
-        return new CategoryService(repository, new CategorySortValidator());
+        return new CategoryService(repository, new CategorySortValidator(), usage);
     }
 
     @Test
@@ -84,6 +87,41 @@ class CategoryServiceTests {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service().delete(99L)).isInstanceOf(CategoryNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("delete de una categoría en uso lanza CategoryHasProductsException y no borra")
+    void deleteInUseThrows() {
+        when(repository.findById(1L)).thenReturn(Optional.of(new Category("Bebidas", null)));
+        when(usage.countReferences(1L)).thenReturn(3L);
+
+        assertThatThrownBy(() -> service().delete(1L))
+                .isInstanceOf(CategoryHasProductsException.class)
+                .hasMessage("No se puede eliminar la categoría porque tiene 3 productos asociados "
+                        + "(los dados de baja también cuentan)");
+
+        verify(repository, never()).delete(any(Category.class));
+    }
+
+    @Test
+    @DisplayName("con una sola referencia el mensaje va en singular")
+    void deleteInUseSingular() {
+        when(repository.findById(1L)).thenReturn(Optional.of(new Category("Bebidas", null)));
+        when(usage.countReferences(1L)).thenReturn(1L);
+
+        assertThatThrownBy(() -> service().delete(1L)).hasMessageContaining("1 producto asociado ");
+    }
+
+    @Test
+    @DisplayName("delete de una categoría sin referencias la borra")
+    void deleteUnused() {
+        Category category = new Category("Bebidas", null);
+        when(repository.findById(1L)).thenReturn(Optional.of(category));
+        when(usage.countReferences(1L)).thenReturn(0L);
+
+        service().delete(1L);
+
+        verify(repository).delete(category);
     }
 
     @Test

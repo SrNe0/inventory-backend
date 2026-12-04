@@ -112,7 +112,7 @@ class ApiContractTests {
                 Map.entry("/api/v1/categories|get", Set.of("200", "400")),
                 Map.entry("/api/v1/categories/{id}|get", Set.of("200", "400", "404")),
                 Map.entry("/api/v1/categories/{id}|put", Set.of("200", "400", "404", "409")),
-                Map.entry("/api/v1/categories/{id}|delete", Set.of("204", "404")),
+                Map.entry("/api/v1/categories/{id}|delete", Set.of("204", "404", "409")),
                 Map.entry("/api/v1/products|post", Set.of("201", "400", "409", "422")),
                 Map.entry("/api/v1/products|get", Set.of("200", "400")),
                 Map.entry("/api/v1/products/{id}|get", Set.of("200", "400", "404")),
