@@ -6,6 +6,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
 ### Added
 - Tabla `product` (migración `V3__productos.sql`) con SKU único, precio `NUMERIC(12,2)`, `CHECK`s, clave foránea con `ON DELETE RESTRICT` y control de versión.
 - CRUD de productos en `/api/v1/products` con baja lógica idempotente, reactivación (`POST /{id}/reactivate`) y listado paginado y ordenable.
@@ -52,6 +54,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Conector de MySQL.
 - Ramas `develop` y `feature/category`.
 
-[Unreleased]: https://github.com/SrNe0/inventory-backend/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/SrNe0/inventory-backend/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/SrNe0/inventory-backend/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/SrNe0/inventory-backend/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/SrNe0/inventory-backend/releases/tag/v0.1.0

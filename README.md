@@ -47,7 +47,7 @@ src/main/java/io/github/srne0/inventory/
 └── common/      # errores (ProblemDetail), configuración, paginación
 ```
 
-Hoy existen `InventoryApplication`, el paquete `category` (entidad, repositorio, servicio, controlador y `dto/`) y `common` (errores con `ProblemDetail`, paginación y configuración de OpenAPI). El resto se agrega por etapas.
+Hoy existen `InventoryApplication`, los paquetes `category` y `product` (entidad, repositorio, servicio, controlador y `dto/` cada uno) y `common` (errores con `ProblemDetail`, paginación y configuración de OpenAPI). La dependencia entre paquetes va en un solo sentido (`product` usa `category`; `category` solo declara el puerto `CategoryUsage`, que `product` implementa). El resto se agrega por etapas.
 
 ## Cómo correrlo
 
@@ -104,7 +104,7 @@ Con la aplicación en marcha (puerto `8080`, o el de `SERVER_PORT`):
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
 - Especificación OpenAPI (JSON): `http://localhost:8080/v3/api-docs`
 
-Hoy está disponible el CRUD de categorías en `/api/v1/categories`:
+Hoy están disponibles categorías y productos. Categorías, en `/api/v1/categories`:
 
 | Método | Ruta | Respuestas |
 |---|---|---|
@@ -157,7 +157,7 @@ Necesita Docker en marcha: las pruebas de repositorio, de contexto y del contrat
 |---|---|---|---|
 | 0. Base limpia | `v0.1.0` | Java 25 + Spring Boot 4.1, PostgreSQL + Flyway, CI, Dev Container, documentación | ✅ |
 | 1. Categorías y cimientos de la API | `v0.2.0` | CRUD, DTOs, validación, `ProblemDetail`, paginación, OpenAPI | ✅ |
-| 2. Productos | `v0.3.0` | SKU único, baja lógica, filtros, bloqueo optimista | ⏳ |
+| 2. Productos | `v0.3.0` | SKU único, baja lógica, filtros, bloqueo optimista | ✅ |
 | 3. Seguridad | `v0.4.0` | Usuarios, JWT, roles `ADMIN`/`OPERATOR`, CORS | ⏳ |
 | 4. Movimientos de inventario | `v0.5.0` | Entradas, salidas y ajustes inmutables, concurrencia | ⏳ |
 | 5. Contenedores y CI/CD | `v0.6.0` | Docker, Actuator, imagen en GHCR, Caddy | ⏳ |
