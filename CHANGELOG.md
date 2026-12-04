@@ -9,6 +9,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 ### Added
 - Tabla `product` (migración `V3__productos.sql`) con SKU único, precio `NUMERIC(12,2)`, `CHECK`s, clave foránea con `ON DELETE RESTRICT` y control de versión.
 - CRUD de productos en `/api/v1/products` con baja lógica idempotente, reactivación (`POST /{id}/reactivate`) y listado paginado y ordenable.
+- Filtros del listado de productos (`name`, `categoryId`, `active`, `lowStock`) con `Specification`.
 - Bloqueo optimista expuesto en la API: el `PUT` exige la `version` leída y responde `409` si está desfasada.
 - Respuesta `422` para referencias a recursos inexistentes dentro del cuerpo (por ejemplo, una categoría que no existe).
 - Meta-anotaciones de OpenAPI (`@ApiBadRequest`, `@ApiNotFound`, `@ApiConflict`, `@ApiUnprocessable`) para documentar los errores sin repetir código.
