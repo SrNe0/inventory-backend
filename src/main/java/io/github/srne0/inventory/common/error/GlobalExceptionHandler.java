@@ -96,7 +96,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "La petición tiene campos inválidos");
         List<FieldError> errors = ex.getBindingResult().getFieldErrors().stream()
-                .map(error -> new FieldError(error.getField(), error.getDefaultMessage()))
+                .map(error -> new FieldError(error.getField(),
+                        error.isBindingFailure() ? "El valor no es válido" : error.getDefaultMessage()))
                 .toList();
         problem.setProperty("errors", errors);
         return createResponseEntity(problem, headers, status, request);

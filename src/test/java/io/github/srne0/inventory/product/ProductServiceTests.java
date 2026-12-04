@@ -4,6 +4,7 @@ import io.github.srne0.inventory.category.Category;
 import io.github.srne0.inventory.category.CategoryRepository;
 import io.github.srne0.inventory.common.pagination.InvalidSortException;
 import io.github.srne0.inventory.product.dto.ProductCreateRequest;
+import io.github.srne0.inventory.product.dto.ProductFilter;
 import io.github.srne0.inventory.product.dto.ProductResponse;
 import io.github.srne0.inventory.product.dto.ProductUpdateRequest;
 import org.junit.jupiter.api.DisplayName;
@@ -16,6 +17,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
@@ -211,12 +213,13 @@ class ProductServiceTests {
     @Test
     @DisplayName("list añade el id como último criterio de orden")
     void listAddsIdTiebreaker() {
-        when(repository.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+        when(repository.findAll(org.mockito.ArgumentMatchers.<Specification<Product>>any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
 
-        service().list(PageRequest.of(1, 10, Sort.by(Sort.Direction.DESC, "price")));
+        service().list(ProductFilter.none(), PageRequest.of(1, 10, Sort.by(Sort.Direction.DESC, "price")));
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(repository).findAll(captor.capture());
+        verify(repository).findAll(org.mockito.ArgumentMatchers.<Specification<Product>>any(), captor.capture());
         assertThat(captor.getValue().getSort().stream().map(Sort.Order::getProperty))
                 .containsExactly("price", "id");
     }
@@ -224,7 +227,7 @@ class ProductServiceTests {
     @Test
     @DisplayName("list con un orden no permitido lanza InvalidSortException sin consultar la BD")
     void listInvalidSort() {
-        assertThatThrownBy(() -> service().list(PageRequest.of(0, 10, Sort.by("stock"))))
+        assertThatThrownBy(() -> service().list(ProductFilter.none(), PageRequest.of(0, 10, Sort.by("stock"))))
                 .isInstanceOf(InvalidSortException.class);
 
         verifyNoInteractions(repository);

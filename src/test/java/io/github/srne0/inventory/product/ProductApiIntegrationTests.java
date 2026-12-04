@@ -227,6 +227,28 @@ class ProductApiIntegrationTests {
     }
 
     @Test
+    @DisplayName("los filtros del listado se combinan y respetan la paginación")
+    void listFilters() throws Exception {
+        Category other = categoryRepository.save(new Category("Snacks", null));
+        long water = createAndGetId("AB-1", "Agua");
+        createAndGetId("AB-2", "Jugo");
+        create(createJson("SN-1", "Papas", "1.00", other.getId())).andExpect(status().isCreated());
+        mockMvc.perform(delete(BASE + "/" + water)).andExpect(status().isNoContent());
+
+        mockMvc.perform(get(BASE).param("categoryId", String.valueOf(category.getId())).param("active", "true"))
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].sku").value("AB-2"));
+        mockMvc.perform(get(BASE).param("active", "false"))
+                .andExpect(jsonPath("$.content[0].sku").value("AB-1"))
+                .andExpect(jsonPath("$.page.totalElements").value(1));
+        // createJson usa stock 10 y mínimo 2: ninguno está en stock bajo.
+        mockMvc.perform(get(BASE).param("lowStock", "true"))
+                .andExpect(jsonPath("$.page.totalElements").value(0));
+        mockMvc.perform(get(BASE).param("size", "1"))
+                .andExpect(jsonPath("$.page.totalElements").value(3));
+    }
+
+    @Test
     @DisplayName("listar productos de varias categorías no hace una consulta por categoría (sin N+1)")
     void listDoesNotCauseNPlusOne() throws Exception {
         for (int c = 1; c <= 4; c++) {

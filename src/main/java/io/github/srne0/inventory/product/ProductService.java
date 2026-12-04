@@ -4,6 +4,7 @@ import io.github.srne0.inventory.category.Category;
 import io.github.srne0.inventory.category.CategoryRepository;
 import io.github.srne0.inventory.common.pagination.Pageables;
 import io.github.srne0.inventory.product.dto.ProductCreateRequest;
+import io.github.srne0.inventory.product.dto.ProductFilter;
 import io.github.srne0.inventory.product.dto.ProductResponse;
 import io.github.srne0.inventory.product.dto.ProductUpdateRequest;
 import org.springframework.data.domain.Page;
@@ -44,9 +45,10 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ProductResponse> list(Pageable pageable) {
+    public Page<ProductResponse> list(ProductFilter filter, Pageable pageable) {
         sortValidator.validate(pageable);
-        return repository.findAll(Pageables.withIdTiebreaker(pageable)).map(ProductResponse::from);
+        return repository.findAll(ProductSpecifications.from(filter), Pageables.withIdTiebreaker(pageable))
+                .map(ProductResponse::from);
     }
 
     @Transactional(readOnly = true)

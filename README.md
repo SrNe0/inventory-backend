@@ -127,6 +127,7 @@ El listado devuelve un `PagedModel` (`content` y `page`). El tamaño por defecto
 | `DELETE` | `/api/v1/products/{id}` | `204`, `400`, `404` (baja lógica, idempotente) |
 | `POST` | `/api/v1/products/{id}/reactivate` | `200`, `400`, `404` |
 
+- El listado admite filtros opcionales que se combinan: `name` (texto contenido, sin distinguir mayúsculas), `categoryId`, `active` (sin valor devuelve también las bajas) y `lowStock=true` (`stock` menor o igual a `minStock`). Se puede ordenar por `id`, `sku`, `name`, `price`, `createdAt` o `updatedAt`.
 - El **SKU** se normaliza (sin espacios y en mayúsculas), es único y no se puede cambiar. El SKU de un producto dado de baja sigue ocupado: el `409` indica cómo reactivarlo.
 - El **stock** se fija al crear. El `PUT` no lo modifica (si se envía, se ignora): cuando existan los movimientos de inventario serán la única forma de cambiarlo.
 - El **precio** admite como máximo 10 dígitos enteros y 2 decimales; con más decimales responde `400` en lugar de redondear.

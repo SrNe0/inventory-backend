@@ -2,6 +2,7 @@ package io.github.srne0.inventory.product;
 
 import io.github.srne0.inventory.common.pagination.InvalidSortException;
 import io.github.srne0.inventory.product.dto.ProductCreateRequest;
+import io.github.srne0.inventory.product.dto.ProductFilter;
 import io.github.srne0.inventory.product.dto.ProductResponse;
 import io.github.srne0.inventory.product.dto.ProductUpdateRequest;
 import org.junit.jupiter.api.DisplayName;
@@ -145,7 +146,7 @@ class ProductControllerTests {
     @Test
     @DisplayName("el listado devuelve un PagedModel con tamaño 20 y orden por name")
     void listReturnsPagedModel() throws Exception {
-        when(service.list(any(Pageable.class))).thenReturn(
+        when(service.list(any(ProductFilter.class), any(Pageable.class))).thenReturn(
                 new PageImpl<>(List.of(response(0)), PageRequest.of(0, 20), 41));
 
         mockMvc.perform(get("/api/v1/products"))
@@ -155,9 +156,36 @@ class ProductControllerTests {
                 .andExpect(jsonPath("$.page.size").value(20));
 
         org.mockito.ArgumentCaptor<Pageable> captor = org.mockito.ArgumentCaptor.forClass(Pageable.class);
-        verify(service).list(captor.capture());
+        verify(service).list(eq(ProductFilter.none()), captor.capture());
         org.assertj.core.api.Assertions.assertThat(captor.getValue().getPageSize()).isEqualTo(20);
         org.assertj.core.api.Assertions.assertThat(captor.getValue().getSort().getOrderFor("name")).isNotNull();
+    }
+
+    @Test
+    @DisplayName("los parámetros de consulta se enlazan al filtro")
+    void listBindsFilters() throws Exception {
+        when(service.list(any(ProductFilter.class), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+
+        mockMvc.perform(get("/api/v1/products")
+                        .param("name", "agua")
+                        .param("categoryId", "3")
+                        .param("active", "false")
+                        .param("lowStock", "true"))
+                .andExpect(status().isOk());
+
+        verify(service).list(eq(new ProductFilter("agua", 3L, false, true)), any(Pageable.class));
+    }
+
+    @Test
+    @DisplayName("un filtro mal tipado devuelve 400 sin exponer mensajes internos")
+    void badFilterTypeReturns400() throws Exception {
+        mockMvc.perform(get("/api/v1/products").param("categoryId", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors[0].field").value("categoryId"))
+                .andExpect(jsonPath("$.errors[0].message").value("El valor no es válido"));
+
+        verifyNoInteractions(service);
     }
 
     @Test
@@ -230,7 +258,7 @@ class ProductControllerTests {
     @Test
     @DisplayName("un orden no permitido devuelve 400")
     void invalidSortReturns400() throws Exception {
-        when(service.list(any(Pageable.class))).thenThrow(new InvalidSortException("stock", Set.of("id", "name")));
+        when(service.list(any(ProductFilter.class), any(Pageable.class))).thenThrow(new InvalidSortException("stock", Set.of("id", "name")));
 
         mockMvc.perform(get("/api/v1/products").param("sort", "stock"))
                 .andExpect(status().isBadRequest())
