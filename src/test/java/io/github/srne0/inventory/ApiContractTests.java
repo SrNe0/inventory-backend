@@ -136,6 +136,16 @@ class ApiContractTests {
     }
 
     @Test
+    @DisplayName("el listado de productos expone los filtros y la paginación como parámetros opcionales")
+    void productListParameters() throws Exception {
+        String parameters = "$.paths['/api/v1/products'].get.parameters";
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(jsonPath(parameters + "[*].name", containsInAnyOrder(
+                        "name", "categoryId", "active", "lowStock", "page", "size", "sort")))
+                .andExpect(jsonPath(parameters + "[?(@.required == true)]").isEmpty());
+    }
+
+    @Test
     @DisplayName("el contrato de productos: el PUT exige version y no admite sku ni stock; la respuesta lleva version")
     void productSchemasExposeVersionAndHideImmutableFields() throws Exception {
         String schemas = "$.components.schemas.";
