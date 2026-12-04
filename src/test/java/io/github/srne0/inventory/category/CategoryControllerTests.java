@@ -180,6 +180,19 @@ class CategoryControllerTests {
     }
 
     @Test
+    @DisplayName("DELETE de una categoría con productos devuelve 409 con la cantidad")
+    void deleteInUseReturns409() throws Exception {
+        org.mockito.Mockito.doThrow(new CategoryHasProductsException(2)).when(service).delete(7L);
+
+        mockMvc.perform(delete("/api/v1/categories/7"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value(
+                        "No se puede eliminar la categoría porque tiene 2 productos asociados "
+                                + "(los dados de baja también cuentan)"));
+    }
+
+    @Test
     @DisplayName("DELETE devuelve 204 sin cuerpo")
     void deleteReturns204() throws Exception {
         mockMvc.perform(delete("/api/v1/categories/7"))
