@@ -24,9 +24,5 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     @Override
     @EntityGraph(attributePaths = "category")
-    Page<Product> findAll(Pageable pageable);
-
-    @Override
-    @EntityGraph(attributePaths = "category")
     Page<Product> findAll(Specification<Product> spec, Pageable pageable);
 }

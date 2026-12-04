@@ -5,6 +5,7 @@ import io.github.srne0.inventory.common.openapi.ApiConflict;
 import io.github.srne0.inventory.common.openapi.ApiNotFound;
 import io.github.srne0.inventory.common.openapi.ApiUnprocessable;
 import io.github.srne0.inventory.product.dto.ProductCreateRequest;
+import io.github.srne0.inventory.product.dto.ProductFilter;
 import io.github.srne0.inventory.product.dto.ProductResponse;
 import io.github.srne0.inventory.product.dto.ProductUpdateRequest;
 import io.swagger.v3.oas.annotations.Operation;
@@ -76,13 +77,15 @@ public class ProductController {
                     + "Tamaño por defecto: 20; máximo: 100 (un size mayor se recorta en silencio a 100, "
                     + "por lo que el cliente debe consultar siempre page.size y page.totalElements). "
                     + "Orden por defecto: name ascendente. Campos permitidos en sort: "
-                    + "id, sku, name, price, createdAt, updatedAt."
+                    + "id, sku, name, price, createdAt, updatedAt. Los filtros son opcionales y se combinan con AND; "
+                    + "sin el filtro active se devuelven también los productos dados de baja."
     )
     @ApiResponse(responseCode = "200", description = "Página de productos obtenida correctamente")
     @ApiBadRequest
     @GetMapping
-    public PagedModel<ProductResponse> list(@ParameterObject @SortDefault("name") Pageable pageable) {
-        return new PagedModel<>(service.list(pageable));
+    public PagedModel<ProductResponse> list(@ParameterObject ProductFilter filter,
+                                            @ParameterObject @SortDefault("name") Pageable pageable) {
+        return new PagedModel<>(service.list(filter, pageable));
     }
 
     @Operation(summary = "Obtener un producto",
