@@ -15,6 +15,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Meta-anotaciones de OpenAPI (`@ApiBadRequest`, `@ApiNotFound`, `@ApiConflict`, `@ApiUnprocessable`) para documentar los errores sin repetir código.
 
 ### Changed
+- Borrar una categoría con productos (también dados de baja) responde `409` indicando cuántos son.
 - Los controladores comparten el desempate por `id` del orden de los listados.
 
 ## [0.2.0] - 2026-11-07
