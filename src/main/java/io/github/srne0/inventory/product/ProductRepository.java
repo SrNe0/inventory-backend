@@ -15,6 +15,8 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     Optional<Product> findBySku(String sku);
 
+    long countByCategoryId(Long categoryId);
+
     // La respuesta incluye el nombre de la categoría, que es LAZY. Sin el grafo, listar N
     // productos haría una consulta extra por cada categoría distinta (N+1); con él, un JOIN.
 
