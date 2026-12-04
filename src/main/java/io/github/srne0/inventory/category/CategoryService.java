@@ -14,10 +14,12 @@ public class CategoryService {
 
     private final CategoryRepository repository;
     private final CategorySortValidator sortValidator;
+    private final CategoryUsage usage;
 
-    public CategoryService(CategoryRepository repository, CategorySortValidator sortValidator) {
+    public CategoryService(CategoryRepository repository, CategorySortValidator sortValidator, CategoryUsage usage) {
         this.repository = repository;
         this.sortValidator = sortValidator;
+        this.usage = usage;
     }
 
     public CategoryResponse create(CategoryRequest request) {
@@ -58,7 +60,14 @@ public class CategoryService {
     }
 
     public void delete(Long id) {
-        repository.delete(find(id));
+        Category category = find(id);
+        long references = usage.countReferences(id);
+        if (references > 0) {
+            throw new CategoryHasProductsException(references);
+        }
+        // Si otra transacción inserta un producto tras la comprobación, la FK ON DELETE RESTRICT
+        // rechaza el borrado y el advice lo traduce a 409.
+        repository.delete(category);
     }
 
     private Category find(Long id) {

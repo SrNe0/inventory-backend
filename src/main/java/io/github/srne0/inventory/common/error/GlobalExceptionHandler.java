@@ -1,5 +1,6 @@
 package io.github.srne0.inventory.common.error;
 
+import io.github.srne0.inventory.category.CategoryHasProductsException;
 import io.github.srne0.inventory.category.CategoryNotFoundException;
 import io.github.srne0.inventory.category.DuplicateCategoryNameException;
 import io.github.srne0.inventory.common.pagination.InvalidSortException;
@@ -68,6 +69,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ReferencedCategoryNotFoundException.class)
     public ProblemDetail handleReferencedCategoryNotFound(ReferencedCategoryNotFoundException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
+    }
+
+    @ExceptionHandler(CategoryHasProductsException.class)
+    public ProblemDetail handleCategoryHasProducts(CategoryHasProductsException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
     }
 
     @ExceptionHandler(DuplicateCategoryNameException.class)

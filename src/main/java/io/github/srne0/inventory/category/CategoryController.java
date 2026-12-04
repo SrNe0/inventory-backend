@@ -105,9 +105,14 @@ public class CategoryController {
         return service.update(id, request);
     }
 
-    @Operation(summary = "Eliminar una categoría", description = "Elimina la categoría con el id indicado.")
+    @Operation(
+            summary = "Eliminar una categoría",
+            description = "Elimina la categoría con el id indicado. No se puede eliminar si tiene productos "
+                    + "asociados, incluidos los dados de baja: responde 409 indicando cuántos son."
+    )
     @ApiResponse(responseCode = "204", description = "Categoría eliminada")
     @ApiNotFound
+    @ApiConflict
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
