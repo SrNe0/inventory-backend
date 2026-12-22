@@ -8,6 +8,7 @@ import io.github.srne0.inventory.product.DuplicateSkuException;
 import io.github.srne0.inventory.product.ProductNotFoundException;
 import io.github.srne0.inventory.product.ReferencedCategoryNotFoundException;
 import io.github.srne0.inventory.product.StaleProductVersionException;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -64,6 +65,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleOptimisticLocking(ObjectOptimisticLockingFailureException ex) {
         log.warn("Conflicto de bloqueo optimista", ex);
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, StaleProductVersionException.MESSAGE);
+    }
+
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ProblemDetail handleConcurrencyFailure(ConcurrencyFailureException ex) {
+        log.warn("Fallo de concurrencia en la base de datos", ex);
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                "Conflicto de concurrencia al procesar la operación. Inténtalo de nuevo"
+        );
     }
 
     @ExceptionHandler(ReferencedCategoryNotFoundException.class)
