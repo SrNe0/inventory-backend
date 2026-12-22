@@ -6,6 +6,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+### Added
+- Tabla `app_user` (migración `V4__usuarios.sql`) con nombre de usuario único sin distinguir mayúsculas, hash de contraseña, rol (`ADMIN` u `OPERATOR`, con `CHECK`) y estado.
+- Cifrado de contraseñas con BCrypt (`spring-security-crypto`) y política de contraseñas: mínimo 12 caracteres y máximo 72 bytes en UTF-8, el límite real de BCrypt.
+
 ### Fixed
 - Los fallos de concurrencia de la base de datos (por ejemplo, un *deadlock*) responden `409` con un mensaje genérico en lugar de `500`; el bloqueo optimista de productos conserva su mensaje específico.
 
