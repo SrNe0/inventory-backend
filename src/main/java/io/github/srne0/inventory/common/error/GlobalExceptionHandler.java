@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -65,6 +66,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleOptimisticLocking(ObjectOptimisticLockingFailureException ex) {
         log.warn("Conflicto de bloqueo optimista", ex);
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, StaleProductVersionException.MESSAGE);
+    }
+
+    // Siempre el mismo mensaje: usuario inexistente, contraseña incorrecta o usuario inactivo
+    // no se pueden distinguir desde fuera.
+    @ExceptionHandler(AuthenticationException.class)
+    public ProblemDetail handleAuthentication(AuthenticationException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Credenciales inválidas");
     }
 
     @ExceptionHandler(ConcurrencyFailureException.class)
