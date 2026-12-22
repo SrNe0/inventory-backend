@@ -1,5 +1,6 @@
 package io.github.srne0.inventory.category;
 
+import io.github.srne0.inventory.AuthenticatedMockMvcConfiguration;
 import io.github.srne0.inventory.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, AuthenticatedMockMvcConfiguration.class})
 class CategoryConcurrencyTests {
 
     private static final int THREADS = 8;

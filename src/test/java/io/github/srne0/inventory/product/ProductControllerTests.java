@@ -5,9 +5,11 @@ import io.github.srne0.inventory.product.dto.ProductCreateRequest;
 import io.github.srne0.inventory.product.dto.ProductFilter;
 import io.github.srne0.inventory.product.dto.ProductResponse;
 import io.github.srne0.inventory.product.dto.ProductUpdateRequest;
+import io.github.srne0.inventory.common.config.SecurityConfig;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -15,6 +17,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -41,6 +45,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ProductController.class)
+// La seguridad real (SecurityConfig) protege las rutas; el JwtDecoder se simula porque aquí no se validan tokens.
+@Import(SecurityConfig.class)
+@WithMockUser(roles = "ADMIN")
 class ProductControllerTests {
 
     private static final Instant NOW = Instant.parse("2026-11-29T12:00:00Z");
@@ -51,6 +58,9 @@ class ProductControllerTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     @MockitoBean
     private ProductService service;

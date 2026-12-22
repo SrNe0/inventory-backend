@@ -108,6 +108,7 @@ class ApiContractTests {
                 .getContentAsString(StandardCharsets.UTF_8);
 
         Map<String, Set<String>> expected = Map.ofEntries(
+                Map.entry("/api/v1/auth/login|post", Set.of("200", "400", "401")),
                 Map.entry("/api/v1/categories|post", Set.of("201", "400", "409")),
                 Map.entry("/api/v1/categories|get", Set.of("200", "400")),
                 Map.entry("/api/v1/categories/{id}|get", Set.of("200", "400", "404")),
@@ -158,6 +159,18 @@ class ApiContractTests {
                 .andExpect(jsonPath(schemas + "ProductResponse.properties.categoryName").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/products/{id}'].put.description",
                         containsString("la versión")));
+    }
+
+    @Test
+    @DisplayName("el login documenta el cuerpo de la petición y el token de la respuesta")
+    void loginSchemas() throws Exception {
+        String schemas = "$.components.schemas.";
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(jsonPath(schemas + "LoginRequest.required",
+                        org.hamcrest.Matchers.hasItems("username", "password")))
+                .andExpect(jsonPath(schemas + "TokenResponse.properties.accessToken").exists())
+                .andExpect(jsonPath(schemas + "TokenResponse.properties.tokenType").exists())
+                .andExpect(jsonPath(schemas + "TokenResponse.properties.expiresIn").exists());
     }
 
     @Test

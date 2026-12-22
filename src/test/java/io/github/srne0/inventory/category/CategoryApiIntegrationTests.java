@@ -1,5 +1,6 @@
 package io.github.srne0.inventory.category;
 
+import io.github.srne0.inventory.AuthenticatedMockMvcConfiguration;
 import io.github.srne0.inventory.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, AuthenticatedMockMvcConfiguration.class})
 class CategoryApiIntegrationTests {
 
     private static final String BASE = "/api/v1/categories";

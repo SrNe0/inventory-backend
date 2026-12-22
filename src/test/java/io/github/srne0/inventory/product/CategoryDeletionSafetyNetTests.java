@@ -1,5 +1,6 @@
 package io.github.srne0.inventory.product;
 
+import io.github.srne0.inventory.AuthenticatedMockMvcConfiguration;
 import io.github.srne0.inventory.TestcontainersConfiguration;
 import io.github.srne0.inventory.category.Category;
 import io.github.srne0.inventory.category.CategoryRepository;
@@ -28,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, AuthenticatedMockMvcConfiguration.class})
 class CategoryDeletionSafetyNetTests {
 
     @Autowired
