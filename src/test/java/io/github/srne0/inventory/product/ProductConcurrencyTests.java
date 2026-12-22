@@ -12,12 +12,15 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.nio.charset.StandardCharsets;
 import java.sql.PreparedStatement;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -147,6 +150,52 @@ class ProductConcurrencyTests {
         assertThat(stored.getVersion()).isEqualTo(1L);
     }
 
+    @Test
+    @DisplayName("un deadlock real de PostgreSQL responde 409 con el mensaje genérico y no 500")
+    void deadlockReturns409() throws Exception {
+        Category original = categoryRepository.saveAndFlush(new Category("Origen", null));
+        Category target = categoryRepository.saveAndFlush(new Category("Destino", null));
+        long productId = productRepository.saveAndFlush(newProduct(original)).getId();
+        long targetId = target.getId();
+
+        try (ExecutorService executor = Executors.newSingleThreadExecutor();
+             Connection rival = dataSource.getConnection()) {
+            rival.setAutoCommit(false);
+
+            // 1) La rival bloquea la categoría destino.
+            try (Statement statement = rival.createStatement()) {
+                statement.execute("SELECT id FROM category WHERE id = " + targetId + " FOR UPDATE");
+            }
+
+            // 2) El PUT mueve el producto a esa categoría: bloquea la fila del producto y se queda
+            //    esperando a la categoría (la clave foránea toma un bloqueo sobre ella).
+            Future<MockHttpServletResponse> request =
+                    executor.submit(() -> updateProductResponse(productId, targetId, "Movido", 0L));
+            waitUntilAnUpdateIsBlocked();
+
+            // 3) La rival pide ahora la fila del producto y cierra el ciclo. PostgreSQL elige
+            //    víctima al vencer deadlock_timeout (1 s) en la que lleva más tiempo esperando:
+            //    el PUT. La rival queda esperando hasta que él aborta.
+            try (Statement statement = rival.createStatement()) {
+                statement.executeUpdate("UPDATE product SET name = 'Rival' WHERE id = " + productId);
+            }
+            rival.rollback();
+
+            MockHttpServletResponse response = request.get(30, TimeUnit.SECONDS);
+            assertThat(response.getStatus()).isEqualTo(409);
+            String body = response.getContentAsString(StandardCharsets.UTF_8);
+            assertThat(body)
+                    .contains("Conflicto de concurrencia")
+                    .doesNotContain("deadlock")
+                    .doesNotContain(StaleProductVersionException.MESSAGE);
+        }
+
+        // La transacción abortada no dejó nada a medias.
+        Product stored = productRepository.findById(productId).orElseThrow();
+        assertThat(stored.getName()).isEqualTo("Original");
+        assertThat(stored.getVersion()).isZero();
+    }
+
     private void waitUntilAnUpdateIsBlocked() throws InterruptedException {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
         while (System.nanoTime() < deadline) {
@@ -162,13 +211,18 @@ class ProductConcurrencyTests {
     }
 
     private int updateProduct(long productId, long categoryId, String name, long version) throws Exception {
+        return updateProductResponse(productId, categoryId, name, version).getStatus();
+    }
+
+    private MockHttpServletResponse updateProductResponse(long productId, long categoryId, String name,
+                                                          long version) throws Exception {
         String body = """
                 {"name":"%s","price":2.00,"minStock":0,"categoryId":%d,"version":%d}"""
                 .formatted(name, categoryId, version);
         return mockMvc.perform(put("/api/v1/products/" + productId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
-                .andReturn().getResponse().getStatus();
+                .andReturn().getResponse();
     }
 
     private Product newProduct(Category category) {
