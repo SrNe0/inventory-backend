@@ -1,0 +1,7 @@
+# Solo para las pruebas (se carga además de application.yaml y tiene prioridad sobre él).
+# Este secreto no sirve en ningún otro entorno: así el CI no necesita ningún secreto.
+inventory:
+  security:
+    jwt:
+      secret: dGVzdC1vbmx5LXNlY3JldC1uZXZlci11c2UtaXQtMTIzNDU2
+      expiration-minutes: 60

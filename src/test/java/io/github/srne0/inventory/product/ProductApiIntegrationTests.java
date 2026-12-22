@@ -1,6 +1,7 @@
 package io.github.srne0.inventory.product;
 
 import com.jayway.jsonpath.JsonPath;
+import io.github.srne0.inventory.AuthenticatedMockMvcConfiguration;
 import io.github.srne0.inventory.TestcontainersConfiguration;
 import io.github.srne0.inventory.category.Category;
 import io.github.srne0.inventory.category.CategoryRepository;
@@ -40,7 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, AuthenticatedMockMvcConfiguration.class})
 class ProductApiIntegrationTests {
 
     private static final String BASE = "/api/v1/products";

@@ -15,3 +15,10 @@ spring:
         default-page-size: 20
         max-page-size: 100
         serialization-mode: via-dto
+
+inventory:
+  security:
+    jwt:
+      # El secreto es obligatorio y no tiene valor por defecto: sin uno válido la aplicación no arranca.
+      secret: ${JWT_SECRET}
+      expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}

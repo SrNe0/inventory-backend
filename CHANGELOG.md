@@ -8,6 +8,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Added
 - Tabla `app_user` (migración `V4__usuarios.sql`) con nombre de usuario único sin distinguir mayúsculas, hash de contraseña, rol (`ADMIN` u `OPERATOR`, con `CHECK`) y estado.
+- Inicio de sesión: `POST /api/v1/auth/login` emite un JWT firmado con HS256. La API valida el token con el Resource Server de Spring Security, con el algoritmo fijado en el servidor, y exige autenticación en todas las rutas salvo el login y la documentación.
+- Configuración `JWT_SECRET` (Base64, mínimo 256 bits, obligatoria) y `JWT_EXPIRATION_MINUTES` (60 por defecto).
 - Cifrado de contraseñas con BCrypt (`spring-security-crypto`) y política de contraseñas: mínimo 12 caracteres y máximo 72 bytes en UTF-8, el límite real de BCrypt.
 
 ### Fixed

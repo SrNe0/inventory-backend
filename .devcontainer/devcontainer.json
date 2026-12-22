@@ -43,6 +43,8 @@
 	"remoteEnv": {
 		"DB_URL": "jdbc:postgresql://localhost:5432/inventory",
 		"DB_USER": "inventory",
-		"DB_PASSWORD": "cambia-esta-clave"
+		"DB_PASSWORD": "cambia-esta-clave",
+		// Solo para desarrollo dentro del contenedor; en cualquier otro entorno genera la tuya.
+		"JWT_SECRET": "ZGV2LW9ubHktc2VjcmV0LWNoYW5nZS1tZS0xMjM0NTY3ODkwMTI="
 	}
 }
