@@ -55,10 +55,11 @@ Hoy existen `InventoryApplication`, los paquetes `category` y `product` (entidad
 
 Necesitas JDK 25 y Docker.
 
-1. Copia las variables de ejemplo y cambia `DB_PASSWORD`:
+1. Copia las variables de ejemplo, cambia `DB_PASSWORD` y genera `JWT_SECRET` (la clave con la que se firman los tokens; sin ella la API no arranca):
 
    ```bash
    cp .env.example .env        # en Windows (cmd): copy .env.example .env
+   openssl rand -base64 32     # copia el resultado en JWT_SECRET dentro de .env
    ```
 
 2. Levanta PostgreSQL:
@@ -75,7 +76,7 @@ Necesitas JDK 25 y Docker.
    ./mvnw spring-boot:run
    ```
 
-   Si no usas una terminal tipo bash, define `DB_URL`, `DB_USER` y `DB_PASSWORD` en el entorno del proceso (por ejemplo, en la configuración de ejecución de tu IDE).
+   Si no usas una terminal tipo bash, define `DB_URL`, `DB_USER`, `DB_PASSWORD` y `JWT_SECRET` en el entorno del proceso (por ejemplo, en la configuración de ejecución de tu IDE).
 
 Si el puerto `5432` está ocupado, cambia `DB_PORT` y el puerto dentro de `DB_URL` (deben coincidir). Para cambiar el puerto de la API, define `SERVER_PORT`.
 
@@ -94,6 +95,8 @@ Abre el repositorio en VS Code con la extensión Dev Containers y elige **Reopen
 | `DB_PASSWORD` | Contraseña de la base (obligatoria) | `cambia-esta-clave` |
 | `DB_PORT` | Puerto publicado por Docker Compose | `5432` |
 | `DB_URL` | URL JDBC que usa la API | `jdbc:postgresql://localhost:5432/inventory` |
+| `JWT_SECRET` | Clave de firma de los JWT: 256 bits en Base64, obligatoria (la API no arranca con una más corta de 32 bytes) | salida de `openssl rand -base64 32` |
+| `JWT_EXPIRATION_MINUTES` | Minutos de validez del token (opcional) | `60` |
 
 `.env` no se versiona. Ningún secreto vive en el repositorio.
 
@@ -104,7 +107,29 @@ Con la aplicación en marcha (puerto `8080`, o el de `SERVER_PORT`):
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
 - Especificación OpenAPI (JSON): `http://localhost:8080/v3/api-docs`
 
-Hoy están disponibles categorías y productos. Categorías, en `/api/v1/categories`:
+### Autenticación
+
+Todas las rutas, salvo el login y la documentación, exigen un token en la cabecera `Authorization: Bearer <token>`. Sin token, o con uno caducado o alterado, responden `401`.
+
+| Método | Ruta | Respuestas |
+|---|---|---|
+| `POST` | `/api/v1/auth/login` | `200` (token), `400`, `401` |
+
+```bash
+curl -X POST http://localhost:8080/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"..."}'
+# {"accessToken":"eyJ...","tokenType":"Bearer","expiresIn":3600}
+```
+
+- El token es un JWT firmado con HS256 que lleva el usuario (`sub`), su rol (`role`), el emisor (`iss`) y las fechas de emisión y caducidad. Va **firmado, no cifrado**: cualquiera puede leer su contenido, así que no lleva datos sensibles.
+- Un usuario inexistente, una contraseña incorrecta y un usuario inactivo responden **lo mismo** (`401`), para no revelar qué usuarios existen.
+- **Limitaciones conocidas:** no hay revocación, así que un token sigue valiendo hasta que caduca aunque se dé de baja al usuario; y el login no limita los intentos (se evaluará en la etapa de despliegue).
+- Todavía no se crean usuarios iniciales: llegan con la gestión de usuarios y el arranque de la demo, dentro de esta misma etapa.
+
+### Categorías
+
+Categorías, en `/api/v1/categories`:
 
 | Método | Ruta | Respuestas |
 |---|---|---|
@@ -149,6 +174,8 @@ Necesita Docker en marcha: las pruebas de repositorio, de contexto y del contrat
 - **Configuración por variables de entorno sin contraseñas por defecto (*fail-fast*)**: ni `application.yaml` ni `compose.yaml` incluyen contraseñas por defecto. Si falta `DB_PASSWORD`, tanto Docker Compose como Spring Boot abortan el arranque de forma explícita en vez de iniciar con credenciales inseguras.
 - **`open-in-view: false`**: desactivo *Open Session in View* para que la sesión de JPA y la conexión a la base de datos se cierren al terminar la transacción en la capa de servicio, evitando retener conexiones durante la serialización JSON. Una carga perezosa fuera de la transacción falla de forma explícita (`LazyInitializationException`) en vez de ejecutar consultas SQL ocultas.
 - **Dev Container con Temurin 25, `docker-in-docker` y `remoteEnv`**: uso la imagen base de Debian con la feature de Java configurada en Temurin (`jdkDistro: tem`) para igualar el JDK del CI, e inyecto las variables de ejemplo mediante `remoteEnv` en lugar de `spring.config.import: optional:file:.env` para no acoplar la configuración de producción a archivos locales.
+- **JWT stateless con el Resource Server nativo de Spring Security (HS256)**: la API no guarda sesión, valida la firma en cada petición y fija el algoritmo en el servidor, de modo que un token que declare otro (HS384, `none`) se rechaza. El secreto sale de una variable de entorno y la aplicación no arranca si mide menos de 256 bits. Asumo una ventana de validez sin revocación a cambio de no consultar la base de datos en cada petición.
+- **Contraseñas con BCrypt y política en bytes**: BCrypt solo usa los primeros 72 bytes, así que el máximo se mide en bytes UTF-8 y no en caracteres; el mínimo es de 12.
 - **Rama `main` protegida y flujo por PR**: todo cambio entra por pull request con el job `build` (`./mvnw -B verify`) en verde y la rama actualizada respecto a `main`.
 
 ## Roadmap
@@ -158,7 +185,7 @@ Necesita Docker en marcha: las pruebas de repositorio, de contexto y del contrat
 | 0. Base limpia | `v0.1.0` | Java 25 + Spring Boot 4.1, PostgreSQL + Flyway, CI, Dev Container, documentación | ✅ |
 | 1. Categorías y cimientos de la API | `v0.2.0` | CRUD, DTOs, validación, `ProblemDetail`, paginación, OpenAPI | ✅ |
 | 2. Productos | `v0.3.0` | SKU único, baja lógica, filtros, bloqueo optimista | ✅ |
-| 3. Seguridad | `v0.4.0` | Usuarios, JWT, roles `ADMIN`/`OPERATOR`, CORS | ⏳ |
+| 3. Seguridad | `v0.4.0` | Usuarios, JWT, roles `ADMIN`/`OPERATOR`, CORS | 🚧 |
 | 4. Movimientos de inventario | `v0.5.0` | Entradas, salidas y ajustes inmutables, concurrencia | ⏳ |
 | 5. Contenedores y CI/CD | `v0.6.0` | Docker, Actuator, imagen en GHCR, Caddy | ⏳ |
 | 6. Despliegue y demo | `v1.0.0` | Despliegue público, perfil demo, README final | ⏳ |
