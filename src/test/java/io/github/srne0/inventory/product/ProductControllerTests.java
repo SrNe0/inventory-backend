@@ -13,6 +13,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -24,6 +25,7 @@ import java.util.Set;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -241,6 +243,31 @@ class ProductControllerTests {
 
         mockMvc.perform(put("/api/v1/products/7").contentType(MediaType.APPLICATION_JSON).content(VALID_UPDATE))
                 .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(StaleProductVersionException.MESSAGE));
+    }
+
+    @Test
+    @DisplayName("un fallo de concurrencia que no es de versión devuelve 409 genérico sin filtrar la causa")
+    void concurrencyFailureReturns409WithoutLeaking() throws Exception {
+        when(service.update(eq(7L), any(ProductUpdateRequest.class)))
+                .thenThrow(new CannotAcquireLockException("deadlock detected: process 41 waits for ShareLock"));
+
+        mockMvc.perform(put("/api/v1/products/7").contentType(MediaType.APPLICATION_JSON).content(VALID_UPDATE))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail", containsString("Conflicto de concurrencia")))
+                .andExpect(content().string(not(containsString("deadlock"))));
+    }
+
+    @Test
+    @DisplayName("el bloqueo optimista conserva su mensaje específico aunque sea un fallo de concurrencia")
+    void optimisticLockKeepsItsOwnMessage() throws Exception {
+        when(service.update(eq(7L), any(ProductUpdateRequest.class)))
+                .thenThrow(new ObjectOptimisticLockingFailureException(Product.class, 7L));
+
+        mockMvc.perform(put("/api/v1/products/7").contentType(MediaType.APPLICATION_JSON).content(VALID_UPDATE))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail", not(containsString("Conflicto de concurrencia"))))
                 .andExpect(jsonPath("$.detail").value(StaleProductVersionException.MESSAGE));
     }
 

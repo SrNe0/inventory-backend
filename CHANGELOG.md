@@ -6,6 +6,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+### Fixed
+- Los fallos de concurrencia de la base de datos (por ejemplo, un *deadlock*) responden `409` con un mensaje genérico en lugar de `500`; el bloqueo optimista de productos conserva su mensaje específico.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added
