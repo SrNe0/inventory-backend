@@ -14,6 +14,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Roles `ADMIN` y `OPERATOR` aplicados con `@AdminOnly` y `@AnyRole`: cualquier usuario autenticado consulta; solo `ADMIN` crea, edita, borra, da de baja o reactiva categorías y productos.
 - Los errores `401` y `403` responden con `ProblemDetail`, también cuando los produce un filtro de seguridad, y están documentados en OpenAPI.
 - Prueba guardiana que exige que todo endpoint nuevo declare su regla de acceso, y matriz endpoint × rol.
+- Gestión de usuarios para administradores en `/api/v1/users`: alta, listado paginado, consulta, baja lógica idempotente y reactivación. No hay registro público.
+- Restricción `@ValidPassword`: los errores de la política de contraseñas salen por campo, como el resto de validaciones.
+- Regla del último administrador: no se puede dar de baja al último `ADMIN` activo (`409`), con bloqueo pesimista que la hace segura frente a bajas simultáneas.
 
 ### Fixed
 - Los fallos de concurrencia de la base de datos (por ejemplo, un *deadlock*) responden `409` con un mensaje genérico en lugar de `500`; el bloqueo optimista de productos conserva su mensaje específico.

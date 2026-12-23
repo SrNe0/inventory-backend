@@ -115,6 +115,7 @@ Todas las rutas, salvo el login y la documentación, exigen un token en la cabec
 |---|---|---|
 | Consultar categorías y productos (`GET`) | ✅ | ✅ |
 | Crear, editar y borrar categorías; crear, editar, dar de baja y reactivar productos | ✅ | `403` |
+| Gestionar usuarios (todo, también consultar) | ✅ | `403` |
 
 | Método | Ruta | Respuestas |
 |---|---|---|
@@ -132,6 +133,23 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
 - **Limitaciones conocidas:** no hay revocación, así que un token sigue valiendo hasta que caduca aunque se dé de baja al usuario; y el login no limita los intentos (se evaluará en la etapa de despliegue).
 - **Limitación conocida:** Spring valida el cuerpo de la petición *antes* de comprobar el rol, así que un operador que envía un cuerpo inválido a una operación de escritura recibe `400` en lugar de `403`. La operación nunca se ejecuta; solo ve los errores de validación de esa ruta.
 - Todavía no se crean usuarios iniciales: llegan con la gestión de usuarios y el arranque de la demo, dentro de esta misma etapa.
+
+### Usuarios
+
+Solo para administradores. No hay registro público: los usuarios los crea un `ADMIN`.
+
+| Método | Ruta | Respuestas |
+|---|---|---|
+| `POST` | `/api/v1/users` | `201` (con `Location`), `400`, `409` |
+| `GET` | `/api/v1/users` | `200`, `400` |
+| `GET` | `/api/v1/users/{id}` | `200`, `404` |
+| `DELETE` | `/api/v1/users/{id}` | `204` (baja lógica, idempotente), `404`, `409` |
+| `POST` | `/api/v1/users/{id}/reactivate` | `200`, `404` |
+
+- El nombre de usuario tiene de 3 a 50 caracteres (letras, números, punto, guion y guion bajo) y es único sin distinguir mayúsculas. La contraseña, de al menos 12 caracteres y como máximo 72 bytes en UTF-8; si no cumple, el error sale por campo.
+- **La contraseña y su hash no salen nunca** en ninguna respuesta, y el listado no permite ordenar por ellos (ordenar por un campo oculto filtraría información sobre su valor).
+- **No se puede dar de baja al último administrador activo** (`409`), ni uno mismo: nadie podría volver a gestionar los usuarios. La regla es segura frente a bajas simultáneas.
+- **Limitaciones conocidas:** de momento no se puede cambiar el rol ni la contraseña de un usuario; y quien es dado de baja conserva su token hasta que caduca (60 minutos por defecto).
 
 ### Categorías
 
@@ -183,6 +201,7 @@ Necesita Docker en marcha: las pruebas de repositorio, de contexto y del contrat
 - **JWT stateless con el Resource Server nativo de Spring Security (HS256)**: la API no guarda sesión, valida la firma en cada petición y fija el algoritmo en el servidor, de modo que un token que declare otro (HS384, `none`) se rechaza. El secreto sale de una variable de entorno y la aplicación no arranca si mide menos de 256 bits. Asumo una ventana de validez sin revocación a cambio de no consultar la base de datos en cada petición.
 - **Roles con anotaciones propias (`@AdminOnly`, `@AnyRole`) y una prueba guardiana**: cada endpoint declara quién puede usarlo y esa misma anotación documenta los `401` y `403` en OpenAPI. Como `anyRequest().authenticated()` dejaría abierto a cualquier usuario autenticado un endpoint al que se le olvide la anotación, una prueba recorre todos los endpoints registrados y falla si alguno no declara su regla; otra prueba (endpoint × rol) comprueba que las reglas se cumplen.
 - **Errores de seguridad con el mismo formato que el resto**: los `401` y `403` se producen en los filtros, antes de llegar a un controlador, así que `SecurityProblemHandler` delega en el mecanismo de MVC y el `ProblemDetail` lo sigue generando un único `@RestControllerAdvice`. El Resource Server tiene sus propios manejadores y hay que configurarlos aparte.
+- **Bloqueo pesimista para el último administrador (*write skew*)**: si dos administradores se dan de baja a la vez, cada transacción ve "quedan dos", comprueba que sobra uno y actualiza una fila distinta; las dos confirman y no queda nadie. `@Version` no sirve (son filas distintas) y la base no puede expresarlo como restricción, así que la baja bloquea con `SELECT ... FOR UPDATE`, ordenado por `id` para evitar *deadlocks*, el conjunto de administradores activos antes de decidir. Una prueba repite la carrera 30 veces y, sin el bloqueo, falla en la primera.
 - **Contraseñas con BCrypt y política en bytes**: BCrypt solo usa los primeros 72 bytes, así que el máximo se mide en bytes UTF-8 y no en caracteres; el mínimo es de 12.
 - **Rama `main` protegida y flujo por PR**: todo cambio entra por pull request con el job `build` (`./mvnw -B verify`) en verde y la rama actualizada respecto a `main`.
 
