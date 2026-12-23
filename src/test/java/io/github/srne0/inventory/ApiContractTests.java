@@ -120,7 +120,12 @@ class ApiContractTests {
                 Map.entry("/api/v1/products/{id}|get", Set.of("200", "400", "401", "404")),
                 Map.entry("/api/v1/products/{id}|put", Set.of("200", "400", "401", "403", "404", "409", "422")),
                 Map.entry("/api/v1/products/{id}|delete", Set.of("204", "400", "401", "403", "404")),
-                Map.entry("/api/v1/products/{id}/reactivate|post", Set.of("200", "400", "401", "403", "404")));
+                Map.entry("/api/v1/products/{id}/reactivate|post", Set.of("200", "400", "401", "403", "404")),
+                Map.entry("/api/v1/users|post", Set.of("201", "400", "401", "403", "409")),
+                Map.entry("/api/v1/users|get", Set.of("200", "400", "401", "403")),
+                Map.entry("/api/v1/users/{id}|get", Set.of("200", "400", "401", "403", "404")),
+                Map.entry("/api/v1/users/{id}|delete", Set.of("204", "400", "401", "403", "404", "409")),
+                Map.entry("/api/v1/users/{id}/reactivate|post", Set.of("200", "400", "401", "403", "404")));
 
         expected.forEach((operation, codes) -> {
             String[] parts = operation.split("\\|");
@@ -172,6 +177,21 @@ class ApiContractTests {
                 .andExpect(jsonPath(schemas + "TokenResponse.properties.accessToken").exists())
                 .andExpect(jsonPath(schemas + "TokenResponse.properties.tokenType").exists())
                 .andExpect(jsonPath(schemas + "TokenResponse.properties.expiresIn").exists());
+    }
+
+    @Test
+    @DisplayName("el contrato de usuarios nunca expone la contraseña ni su hash")
+    void userSchemasNeverExposeThePassword() throws Exception {
+        String schemas = "$.components.schemas.";
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(jsonPath(schemas + "UserResponse.properties.id").exists())
+                .andExpect(jsonPath(schemas + "UserResponse.properties.username").exists())
+                .andExpect(jsonPath(schemas + "UserResponse.properties.role").exists())
+                .andExpect(jsonPath(schemas + "UserResponse.properties.active").exists())
+                .andExpect(jsonPath(schemas + "UserResponse.properties.password").doesNotExist())
+                .andExpect(jsonPath(schemas + "UserResponse.properties.passwordHash").doesNotExist())
+                // La contraseña solo existe en la petición de alta, y como "solo escritura".
+                .andExpect(jsonPath(schemas + "UserCreateRequest.properties.password.writeOnly").value(true));
     }
 
     @Test
