@@ -109,7 +109,12 @@ Con la aplicación en marcha (puerto `8080`, o el de `SERVER_PORT`):
 
 ### Autenticación
 
-Todas las rutas, salvo el login y la documentación, exigen un token en la cabecera `Authorization: Bearer <token>`. Sin token, o con uno caducado o alterado, responden `401`.
+Todas las rutas, salvo el login y la documentación, exigen un token en la cabecera `Authorization: Bearer <token>`. Sin token, o con uno caducado o alterado, responden `401`; con un token válido pero sin permiso para la operación, `403`. Ambos errores usan el mismo formato `ProblemDetail` que el resto de la API (el `401` lleva la cabecera `WWW-Authenticate: Bearer`, sin revelar el motivo concreto).
+
+| Operación | `ADMIN` | `OPERATOR` |
+|---|---|---|
+| Consultar categorías y productos (`GET`) | ✅ | ✅ |
+| Crear, editar y borrar categorías; crear, editar, dar de baja y reactivar productos | ✅ | `403` |
 
 | Método | Ruta | Respuestas |
 |---|---|---|
@@ -125,6 +130,7 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
 - El token es un JWT firmado con HS256 que lleva el usuario (`sub`), su rol (`role`), el emisor (`iss`) y las fechas de emisión y caducidad. Va **firmado, no cifrado**: cualquiera puede leer su contenido, así que no lleva datos sensibles.
 - Un usuario inexistente, una contraseña incorrecta y un usuario inactivo responden **lo mismo** (`401`), para no revelar qué usuarios existen.
 - **Limitaciones conocidas:** no hay revocación, así que un token sigue valiendo hasta que caduca aunque se dé de baja al usuario; y el login no limita los intentos (se evaluará en la etapa de despliegue).
+- **Limitación conocida:** Spring valida el cuerpo de la petición *antes* de comprobar el rol, así que un operador que envía un cuerpo inválido a una operación de escritura recibe `400` en lugar de `403`. La operación nunca se ejecuta; solo ve los errores de validación de esa ruta.
 - Todavía no se crean usuarios iniciales: llegan con la gestión de usuarios y el arranque de la demo, dentro de esta misma etapa.
 
 ### Categorías
@@ -175,6 +181,8 @@ Necesita Docker en marcha: las pruebas de repositorio, de contexto y del contrat
 - **`open-in-view: false`**: desactivo *Open Session in View* para que la sesión de JPA y la conexión a la base de datos se cierren al terminar la transacción en la capa de servicio, evitando retener conexiones durante la serialización JSON. Una carga perezosa fuera de la transacción falla de forma explícita (`LazyInitializationException`) en vez de ejecutar consultas SQL ocultas.
 - **Dev Container con Temurin 25, `docker-in-docker` y `remoteEnv`**: uso la imagen base de Debian con la feature de Java configurada en Temurin (`jdkDistro: tem`) para igualar el JDK del CI, e inyecto las variables de ejemplo mediante `remoteEnv` en lugar de `spring.config.import: optional:file:.env` para no acoplar la configuración de producción a archivos locales.
 - **JWT stateless con el Resource Server nativo de Spring Security (HS256)**: la API no guarda sesión, valida la firma en cada petición y fija el algoritmo en el servidor, de modo que un token que declare otro (HS384, `none`) se rechaza. El secreto sale de una variable de entorno y la aplicación no arranca si mide menos de 256 bits. Asumo una ventana de validez sin revocación a cambio de no consultar la base de datos en cada petición.
+- **Roles con anotaciones propias (`@AdminOnly`, `@AnyRole`) y una prueba guardiana**: cada endpoint declara quién puede usarlo y esa misma anotación documenta los `401` y `403` en OpenAPI. Como `anyRequest().authenticated()` dejaría abierto a cualquier usuario autenticado un endpoint al que se le olvide la anotación, una prueba recorre todos los endpoints registrados y falla si alguno no declara su regla; otra prueba (endpoint × rol) comprueba que las reglas se cumplen.
+- **Errores de seguridad con el mismo formato que el resto**: los `401` y `403` se producen en los filtros, antes de llegar a un controlador, así que `SecurityProblemHandler` delega en el mecanismo de MVC y el `ProblemDetail` lo sigue generando un único `@RestControllerAdvice`. El Resource Server tiene sus propios manejadores y hay que configurarlos aparte.
 - **Contraseñas con BCrypt y política en bytes**: BCrypt solo usa los primeros 72 bytes, así que el máximo se mide en bytes UTF-8 y no en caracteres; el mínimo es de 12.
 - **Rama `main` protegida y flujo por PR**: todo cambio entra por pull request con el job `build` (`./mvnw -B verify`) en verde y la rama actualizada respecto a `main`.
 

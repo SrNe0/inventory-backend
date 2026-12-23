@@ -11,6 +11,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Inicio de sesión: `POST /api/v1/auth/login` emite un JWT firmado con HS256. La API valida el token con el Resource Server de Spring Security, con el algoritmo fijado en el servidor, y exige autenticación en todas las rutas salvo el login y la documentación.
 - Configuración `JWT_SECRET` (Base64, mínimo 256 bits, obligatoria) y `JWT_EXPIRATION_MINUTES` (60 por defecto).
 - Cifrado de contraseñas con BCrypt (`spring-security-crypto`) y política de contraseñas: mínimo 12 caracteres y máximo 72 bytes en UTF-8, el límite real de BCrypt.
+- Roles `ADMIN` y `OPERATOR` aplicados con `@AdminOnly` y `@AnyRole`: cualquier usuario autenticado consulta; solo `ADMIN` crea, edita, borra, da de baja o reactiva categorías y productos.
+- Los errores `401` y `403` responden con `ProblemDetail`, también cuando los produce un filtro de seguridad, y están documentados en OpenAPI.
+- Prueba guardiana que exige que todo endpoint nuevo declare su regla de acceso, y matriz endpoint × rol.
 
 ### Fixed
 - Los fallos de concurrencia de la base de datos (por ejemplo, un *deadlock*) responden `409` con un mensaje genérico en lugar de `500`; el bloqueo optimista de productos conserva su mensaje específico.
