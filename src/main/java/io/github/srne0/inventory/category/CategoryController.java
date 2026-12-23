@@ -5,6 +5,8 @@ import io.github.srne0.inventory.category.dto.CategoryResponse;
 import io.github.srne0.inventory.common.openapi.ApiBadRequest;
 import io.github.srne0.inventory.common.openapi.ApiConflict;
 import io.github.srne0.inventory.common.openapi.ApiNotFound;
+import io.github.srne0.inventory.common.security.AdminOnly;
+import io.github.srne0.inventory.common.security.AnyRole;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -56,6 +58,7 @@ public class CategoryController {
                     schema = @Schema(type = "string", format = "uri")))
     @ApiBadRequest
     @ApiConflict
+    @AdminOnly
     @PostMapping
     public ResponseEntity<CategoryResponse> create(@Valid @RequestBody CategoryRequest request) {
         CategoryResponse created = service.create(request);
@@ -77,6 +80,7 @@ public class CategoryController {
     @ApiBadRequest
     // @SortDefault (y no @PageableDefault, que fijaría size=10) para que el tamaño
     // por defecto salga de spring.data.web.pageable.default-page-size.
+    @AnyRole
     @GetMapping
     public PagedModel<CategoryResponse> list(@ParameterObject @SortDefault("name") Pageable pageable) {
         return new PagedModel<>(service.list(pageable));
@@ -86,6 +90,7 @@ public class CategoryController {
     @ApiResponse(responseCode = "200", description = "Categoría encontrada")
     @ApiBadRequest
     @ApiNotFound
+    @AnyRole
     @GetMapping("/{id}")
     public CategoryResponse get(@PathVariable Long id) {
         return service.get(id);
@@ -100,6 +105,7 @@ public class CategoryController {
     @ApiBadRequest
     @ApiNotFound
     @ApiConflict
+    @AdminOnly
     @PutMapping("/{id}")
     public CategoryResponse update(@PathVariable Long id, @Valid @RequestBody CategoryRequest request) {
         return service.update(id, request);
@@ -113,6 +119,7 @@ public class CategoryController {
     @ApiResponse(responseCode = "204", description = "Categoría eliminada")
     @ApiNotFound
     @ApiConflict
+    @AdminOnly
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {

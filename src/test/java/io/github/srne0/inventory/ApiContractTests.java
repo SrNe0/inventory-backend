@@ -107,19 +107,20 @@ class ApiContractTests {
         String api = mockMvc.perform(get("/v3/api-docs")).andReturn().getResponse()
                 .getContentAsString(StandardCharsets.UTF_8);
 
+        // 401: todas las rutas (salvo documentación) exigen token. 403: solo las de escritura (ADMIN).
         Map<String, Set<String>> expected = Map.ofEntries(
                 Map.entry("/api/v1/auth/login|post", Set.of("200", "400", "401")),
-                Map.entry("/api/v1/categories|post", Set.of("201", "400", "409")),
-                Map.entry("/api/v1/categories|get", Set.of("200", "400")),
-                Map.entry("/api/v1/categories/{id}|get", Set.of("200", "400", "404")),
-                Map.entry("/api/v1/categories/{id}|put", Set.of("200", "400", "404", "409")),
-                Map.entry("/api/v1/categories/{id}|delete", Set.of("204", "404", "409")),
-                Map.entry("/api/v1/products|post", Set.of("201", "400", "409", "422")),
-                Map.entry("/api/v1/products|get", Set.of("200", "400")),
-                Map.entry("/api/v1/products/{id}|get", Set.of("200", "400", "404")),
-                Map.entry("/api/v1/products/{id}|put", Set.of("200", "400", "404", "409", "422")),
-                Map.entry("/api/v1/products/{id}|delete", Set.of("204", "400", "404")),
-                Map.entry("/api/v1/products/{id}/reactivate|post", Set.of("200", "400", "404")));
+                Map.entry("/api/v1/categories|post", Set.of("201", "400", "401", "403", "409")),
+                Map.entry("/api/v1/categories|get", Set.of("200", "400", "401")),
+                Map.entry("/api/v1/categories/{id}|get", Set.of("200", "400", "401", "404")),
+                Map.entry("/api/v1/categories/{id}|put", Set.of("200", "400", "401", "403", "404", "409")),
+                Map.entry("/api/v1/categories/{id}|delete", Set.of("204", "401", "403", "404", "409")),
+                Map.entry("/api/v1/products|post", Set.of("201", "400", "401", "403", "409", "422")),
+                Map.entry("/api/v1/products|get", Set.of("200", "400", "401")),
+                Map.entry("/api/v1/products/{id}|get", Set.of("200", "400", "401", "404")),
+                Map.entry("/api/v1/products/{id}|put", Set.of("200", "400", "401", "403", "404", "409", "422")),
+                Map.entry("/api/v1/products/{id}|delete", Set.of("204", "400", "401", "403", "404")),
+                Map.entry("/api/v1/products/{id}/reactivate|post", Set.of("200", "400", "401", "403", "404")));
 
         expected.forEach((operation, codes) -> {
             String[] parts = operation.split("\\|");

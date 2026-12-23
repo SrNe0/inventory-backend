@@ -133,7 +133,71 @@ class AuthIntegrationTests {
 
         categoriesWith(null)
                 .andExpect(status().isUnauthorized())
-                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("Bearer")));
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"));
+    }
+
+    @Test
+    @DisplayName("el 401 de una ruta protegida es un ProblemDetail y la cabecera solo dice Bearer, sin el motivo")
+    void unauthorizedIsAProblemDetail() throws Exception {
+        categoriesWith(null)
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.detail", containsString("Autenticación requerida")))
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"));
+    }
+
+    @Test
+    @DisplayName("sin token, con token alterado y con token caducado el 401 es idéntico y no revela el motivo")
+    void everyKindOfBadTokenLooksTheSame() throws Exception {
+        String valid = tokenOf("operador");
+        String tampered = valid.substring(0, valid.length() - 2) + (valid.endsWith("AA") ? "BB" : "AA");
+        String expired = signWithTestKey(MacAlgorithm.HS256,
+                Instant.now().minus(Duration.ofHours(1)).truncatedTo(ChronoUnit.SECONDS));
+
+        String noToken = categoriesWith(null).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        MvcResult invalidResult = categoriesWith("Bearer " + tampered)
+                .andExpect(status().isUnauthorized())
+                // Es la prueba del DOBLE cableado: sin el entry point dentro de oauth2ResourceServer(...)
+                // este cuerpo saldría vacío y la cabecera traería error="invalid_token" con el motivo.
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"))
+                .andReturn();
+        MvcResult expiredResult = categoriesWith("Bearer " + expired)
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"))
+                .andReturn();
+
+        assertThat(invalidResult.getResponse().getContentAsString(StandardCharsets.UTF_8)).isEqualTo(noToken);
+        assertThat(expiredResult.getResponse().getContentAsString(StandardCharsets.UTF_8)).isEqualTo(noToken);
+        assertThat(noToken).doesNotContain("expired").doesNotContain("signature").doesNotContain("Jwt");
+    }
+
+    @Test
+    @DisplayName("un operador con token real recibe 403 al escribir, con un ProblemDetail genérico sin nombrar roles")
+    void operatorGets403OnWrite() throws Exception {
+        String operator = tokenOf("operador");
+
+        mockMvc.perform(post("/api/v1/categories")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + operator)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Prohibida\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.detail").value("No tienes permiso para realizar esta operación"))
+                .andExpect(content().string(not(containsString("ADMIN"))))
+                .andExpect(content().string(not(containsString("OPERATOR"))));
+    }
+
+    @Test
+    @DisplayName("el administrador con token real pasa la seguridad (aquí un 400 por cuerpo vacío)")
+    void adminPassesSecurity() throws Exception {
+        mockMvc.perform(post("/api/v1/categories")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenOf("Admin"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

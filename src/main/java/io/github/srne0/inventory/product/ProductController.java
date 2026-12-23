@@ -4,6 +4,8 @@ import io.github.srne0.inventory.common.openapi.ApiBadRequest;
 import io.github.srne0.inventory.common.openapi.ApiConflict;
 import io.github.srne0.inventory.common.openapi.ApiNotFound;
 import io.github.srne0.inventory.common.openapi.ApiUnprocessable;
+import io.github.srne0.inventory.common.security.AdminOnly;
+import io.github.srne0.inventory.common.security.AnyRole;
 import io.github.srne0.inventory.product.dto.ProductCreateRequest;
 import io.github.srne0.inventory.product.dto.ProductFilter;
 import io.github.srne0.inventory.product.dto.ProductResponse;
@@ -61,6 +63,7 @@ public class ProductController {
     @ApiBadRequest
     @ApiConflict
     @ApiUnprocessable
+    @AdminOnly
     @PostMapping
     public ResponseEntity<ProductResponse> create(@Valid @RequestBody ProductCreateRequest request) {
         ProductResponse created = service.create(request);
@@ -82,6 +85,7 @@ public class ProductController {
     )
     @ApiResponse(responseCode = "200", description = "Página de productos obtenida correctamente")
     @ApiBadRequest
+    @AnyRole
     @GetMapping
     public PagedModel<ProductResponse> list(@ParameterObject ProductFilter filter,
                                             @ParameterObject @SortDefault("name") Pageable pageable) {
@@ -93,6 +97,7 @@ public class ProductController {
     @ApiResponse(responseCode = "200", description = "Producto encontrado")
     @ApiBadRequest
     @ApiNotFound
+    @AnyRole
     @GetMapping("/{id}")
     public ProductResponse get(@PathVariable Long id) {
         return service.get(id);
@@ -110,6 +115,7 @@ public class ProductController {
     @ApiNotFound
     @ApiConflict
     @ApiUnprocessable
+    @AdminOnly
     @PutMapping("/{id}")
     public ProductResponse update(@PathVariable Long id, @Valid @RequestBody ProductUpdateRequest request) {
         return service.update(id, request);
@@ -123,6 +129,7 @@ public class ProductController {
     @ApiResponse(responseCode = "204", description = "Producto dado de baja")
     @ApiBadRequest
     @ApiNotFound
+    @AdminOnly
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
@@ -134,6 +141,7 @@ public class ProductController {
     @ApiResponse(responseCode = "200", description = "Producto reactivado")
     @ApiBadRequest
     @ApiNotFound
+    @AdminOnly
     @PostMapping("/{id}/reactivate")
     public ProductResponse reactivate(@PathVariable Long id) {
         return service.reactivate(id);
