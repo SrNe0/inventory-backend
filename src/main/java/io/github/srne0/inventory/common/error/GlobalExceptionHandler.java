@@ -16,7 +16,10 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -66,6 +69,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleOptimisticLocking(ObjectOptimisticLockingFailureException ex) {
         log.warn("Conflicto de bloqueo optimista", ex);
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, StaleProductVersionException.MESSAGE);
+    }
+
+    // Falta el token, o es inválido o está caducado. Se llega aquí desde SecurityProblemHandler
+    // (los filtros rechazan antes de que haya controlador). No se explica el motivo exacto.
+    @ExceptionHandler({InsufficientAuthenticationException.class, OAuth2AuthenticationException.class})
+    public ProblemDetail handleAuthenticationRequired(AuthenticationException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED,
+                "Autenticación requerida: envía un token válido en la cabecera Authorization");
+    }
+
+    // El usuario está autenticado pero su rol no permite la operación. No se nombran roles.
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail handleAccessDenied(AccessDeniedException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "No tienes permiso para realizar esta operación");
     }
 
     // Siempre el mismo mensaje: usuario inexistente, contraseña incorrecta o usuario inactivo
