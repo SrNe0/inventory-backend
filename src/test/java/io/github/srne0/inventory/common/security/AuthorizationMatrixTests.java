@@ -42,10 +42,12 @@ class AuthorizationMatrixTests {
     // así que no se crea ningún dato). A los administradores se les manda "{}", que da 400.
     private static final String PRODUCT_BODY =
             "{\"sku\":\"MX-1\",\"name\":\"M\",\"price\":1,\"stock\":1,\"minStock\":0,\"categoryId\":1}";
+    private static final String USER_BODY =
+            "{\"username\":\"matriz.user\",\"password\":\"una-clave-larga-y-correcta\",\"role\":\"OPERATOR\"}";
     private static final String PRODUCT_UPDATE_BODY =
             "{\"name\":\"M\",\"price\":1,\"minStock\":0,\"categoryId\":1,\"version\":0}";
 
-    private record Endpoint(HttpMethod method, String path, boolean writes, String validBody) {
+    private record Endpoint(HttpMethod method, String path, boolean adminOnly, String validBody) {
         @Override
         public String toString() {
             return method + " " + path;
@@ -63,7 +65,13 @@ class AuthorizationMatrixTests {
             new Endpoint(HttpMethod.POST, "/api/v1/products", true, PRODUCT_BODY),
             new Endpoint(HttpMethod.PUT, "/api/v1/products/" + MISSING, true, PRODUCT_UPDATE_BODY),
             new Endpoint(HttpMethod.DELETE, "/api/v1/products/" + MISSING, true, null),
-            new Endpoint(HttpMethod.POST, "/api/v1/products/" + MISSING + "/reactivate", true, null));
+            new Endpoint(HttpMethod.POST, "/api/v1/products/" + MISSING + "/reactivate", true, null),
+            // Los usuarios son solo de administrador, también para consultar.
+            new Endpoint(HttpMethod.GET, "/api/v1/users", true, null),
+            new Endpoint(HttpMethod.GET, "/api/v1/users/" + MISSING, true, null),
+            new Endpoint(HttpMethod.POST, "/api/v1/users", true, USER_BODY),
+            new Endpoint(HttpMethod.DELETE, "/api/v1/users/" + MISSING, true, null),
+            new Endpoint(HttpMethod.POST, "/api/v1/users/" + MISSING + "/reactivate", true, null));
 
     @Autowired
     private MockMvc mockMvc;
@@ -95,14 +103,14 @@ class AuthorizationMatrixTests {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("endpoints")
-    @DisplayName("OPERATOR: puede leer y recibe 403 al escribir")
-    void operatorCanReadButNotWrite(Endpoint endpoint) throws Exception {
+    @DisplayName("OPERATOR: puede leer categorías y productos y recibe 403 en todo lo que es solo de administrador")
+    void operatorOnlyReadsCatalog(Endpoint endpoint) throws Exception {
         int status = statusOf(endpoint, user("operador").roles("OPERATOR"), validBodyOrEmpty(endpoint));
 
-        if (endpoint.writes()) {
-            assertThat(status).as("escritura como OPERATOR").isEqualTo(403);
+        if (endpoint.adminOnly()) {
+            assertThat(status).as("operación de administrador como OPERATOR").isEqualTo(403);
         } else {
-            assertThat(status).as("lectura como OPERATOR").isNotIn(401, 403);
+            assertThat(status).as("lectura del catálogo como OPERATOR").isNotIn(401, 403);
         }
     }
 
