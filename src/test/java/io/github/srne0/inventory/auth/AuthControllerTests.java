@@ -3,6 +3,7 @@ package io.github.srne0.inventory.auth;
 import io.github.srne0.inventory.auth.dto.LoginRequest;
 import io.github.srne0.inventory.auth.dto.TokenResponse;
 import io.github.srne0.inventory.common.config.SecurityConfig;
+import io.github.srne0.inventory.common.config.SecurityProblemHandler;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 // Sin @WithMockUser: el login tiene que ser accesible sin autenticar.
 @WebMvcTest(AuthController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, SecurityProblemHandler.class})
 class AuthControllerTests {
 
     @Autowired

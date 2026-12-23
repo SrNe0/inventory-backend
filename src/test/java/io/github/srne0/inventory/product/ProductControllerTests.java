@@ -6,6 +6,7 @@ import io.github.srne0.inventory.product.dto.ProductFilter;
 import io.github.srne0.inventory.product.dto.ProductResponse;
 import io.github.srne0.inventory.product.dto.ProductUpdateRequest;
 import io.github.srne0.inventory.common.config.SecurityConfig;
+import io.github.srne0.inventory.common.config.SecurityProblemHandler;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,7 +47,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(ProductController.class)
 // La seguridad real (SecurityConfig) protege las rutas; el JwtDecoder se simula porque aquí no se validan tokens.
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, SecurityProblemHandler.class})
 @WithMockUser(roles = "ADMIN")
 class ProductControllerTests {
 
@@ -211,6 +212,26 @@ class ProductControllerTests {
         mockMvc.perform(post("/api/v1/products/7/reactivate"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value(2));
+    }
+
+    @Test
+    @WithMockUser(roles = "OPERATOR")
+    @DisplayName("un operador puede leer pero no escribir ni reactivar: da 403 y no llega al servicio")
+    void operatorCanReadButNotWrite() throws Exception {
+        when(service.get(7L)).thenReturn(response(0));
+
+        mockMvc.perform(get("/api/v1/products/7")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/products").contentType(MediaType.APPLICATION_JSON).content(VALID_CREATE))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+        mockMvc.perform(put("/api/v1/products/7").contentType(MediaType.APPLICATION_JSON).content(VALID_UPDATE))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/v1/products/7")).andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/products/7/reactivate")).andExpect(status().isForbidden());
+
+        org.mockito.Mockito.verify(service, org.mockito.Mockito.never()).create(any(ProductCreateRequest.class));
+        org.mockito.Mockito.verify(service, org.mockito.Mockito.never()).deactivate(7L);
+        org.mockito.Mockito.verify(service, org.mockito.Mockito.never()).reactivate(7L);
     }
 
     @Test

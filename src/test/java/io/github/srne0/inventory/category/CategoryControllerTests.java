@@ -4,6 +4,7 @@ import io.github.srne0.inventory.category.dto.CategoryRequest;
 import io.github.srne0.inventory.category.dto.CategoryResponse;
 import io.github.srne0.inventory.common.pagination.InvalidSortException;
 import io.github.srne0.inventory.common.config.SecurityConfig;
+import io.github.srne0.inventory.common.config.SecurityProblemHandler;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -41,7 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(CategoryController.class)
 // La seguridad real (SecurityConfig) protege las rutas; el JwtDecoder se simula porque aquí no se validan tokens.
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, SecurityProblemHandler.class})
 @WithMockUser(roles = "ADMIN")
 class CategoryControllerTests {
 
@@ -200,6 +201,24 @@ class CategoryControllerTests {
                 .andExpect(jsonPath("$.detail").value(
                         "No se puede eliminar la categoría porque tiene 2 productos asociados "
                                 + "(los dados de baja también cuentan)"));
+    }
+
+    @Test
+    @WithMockUser(roles = "OPERATOR")
+    @DisplayName("un operador puede leer pero no escribir: la escritura da 403 como ProblemDetail y no llega al servicio")
+    void operatorCanReadButNotWrite() throws Exception {
+        when(service.get(7L)).thenReturn(new CategoryResponse(7L, "Bebidas", null, NOW, NOW));
+
+        mockMvc.perform(get("/api/v1/categories/7")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/categories").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Bebidas\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("No tienes permiso para realizar esta operación"));
+        mockMvc.perform(delete("/api/v1/categories/7")).andExpect(status().isForbidden());
+
+        org.mockito.Mockito.verify(service, org.mockito.Mockito.never()).create(any(CategoryRequest.class));
+        org.mockito.Mockito.verify(service, org.mockito.Mockito.never()).delete(7L);
     }
 
     @Test
