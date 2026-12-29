@@ -98,6 +98,8 @@ Abre el repositorio en VS Code con la extensión Dev Containers y elige **Reopen
 | `JWT_SECRET` | Clave de firma de los JWT: 256 bits en Base64, obligatoria (la API no arranca con una más corta de 32 bytes) | salida de `openssl rand -base64 32` |
 | `JWT_EXPIRATION_MINUTES` | Minutos de validez del token (opcional) | `60` |
 | `CORS_ALLOWED_ORIGINS` | Orígenes del navegador que pueden llamar a la API, separados por comas. Sin valor, no se permite ninguno | `http://localhost:3000,http://localhost:5173` |
+| `INITIAL_ADMIN_USERNAME` / `INITIAL_ADMIN_PASSWORD` | Administrador que se crea al arrancar si no existe (contraseña de 12 caracteres o más) | `admin` / `una-clave-larga-1` |
+| `INITIAL_OPERATOR_USERNAME` / `INITIAL_OPERATOR_PASSWORD` | Operador inicial (opcional), con las mismas reglas | `operador` / `otra-clave-larga-1` |
 
 `.env` no se versiona. Ningún secreto vive en el repositorio.
 
@@ -134,6 +136,15 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
 - **Limitaciones conocidas:** no hay revocación, así que un token sigue valiendo hasta que caduca aunque se dé de baja al usuario; y el login no limita los intentos (se evaluará en la etapa de despliegue).
 - **Limitación conocida:** Spring valida el cuerpo de la petición *antes* de comprobar el rol, así que un operador que envía un cuerpo inválido a una operación de escritura recibe `400` en lugar de `403`. La operación nunca se ejecuta; solo ve los errores de validación de esa ruta.
 - Todavía no se crean usuarios iniciales: llegan con la gestión de usuarios y el arranque de la demo, dentro de esta misma etapa.
+
+### Usuarios iniciales
+
+La API no tiene registro público, así que el primer `ADMIN` nace al arrancar a partir de variables de entorno (`INITIAL_ADMIN_USERNAME` e `INITIAL_ADMIN_PASSWORD`). Ni las contraseñas ni sus hashes están en el repositorio.
+
+- Es **crear si no existe**: si el usuario ya existe, no se toca (ni contraseña, ni rol, ni estado). Por eso reiniciar es seguro, no pisa una contraseña cambiada y, con el primer `ADMIN` creado, puedes quitar las variables.
+- Cada par se define completo o no se define; una contraseña débil o un usuario con formato inválido impiden el arranque.
+- Si no existe ningún `ADMIN` activo y no hay variables, la aplicación arranca y deja un aviso en el log: nadie podrá entrar como administrador hasta que exista uno.
+- El `OPERATOR` inicial es opcional. La unicidad la garantiza el índice único de la base de datos, así que varias réplicas arrancando a la vez no duplican usuarios.
 
 ### Swagger con autenticación
 
@@ -215,6 +226,7 @@ Necesita Docker en marcha: las pruebas de repositorio, de contexto y del contrat
 - **JWT stateless con el Resource Server nativo de Spring Security (HS256)**: la API no guarda sesión, valida la firma en cada petición y fija el algoritmo en el servidor, de modo que un token que declare otro (HS384, `none`) se rechaza. El secreto sale de una variable de entorno y la aplicación no arranca si mide menos de 256 bits. Asumo una ventana de validez sin revocación a cambio de no consultar la base de datos en cada petición.
 - **Roles con anotaciones propias (`@AdminOnly`, `@AnyRole`) y una prueba guardiana**: cada endpoint declara quién puede usarlo y esa misma anotación documenta los `401` y `403` en OpenAPI. Como `anyRequest().authenticated()` dejaría abierto a cualquier usuario autenticado un endpoint al que se le olvide la anotación, una prueba recorre todos los endpoints registrados y falla si alguno no declara su regla; otra prueba (endpoint × rol) comprueba que las reglas se cumplen.
 - **Errores de seguridad con el mismo formato que el resto**: los `401` y `403` se producen en los filtros, antes de llegar a un controlador, así que `SecurityProblemHandler` delega en el mecanismo de MVC y el `ProblemDetail` lo sigue generando un único `@RestControllerAdvice`. El Resource Server tiene sus propios manejadores y hay que configurarlos aparte.
+- **Usuarios iniciales desde variables de entorno, solo "crear si no existe"**: evita contraseñas o hashes en el repositorio y que un reinicio pise una contraseña cambiada. La idempotencia no la da la comprobación previa (dos réplicas pueden leer "no existe" a la vez), sino el índice único; por eso el guardado captura la violación y la trata como "ya existía".
 - **CORS por entorno, con orígenes exactos y validados al arrancar**: la lista sale de una variable de entorno y no hay valor por defecto, de modo que sin configurar nada no se permite ningún origen. Rechazo los comodines y los orígenes con barra final porque son errores silenciosos (un comodín abre la API a cualquier sitio web; una barra final hace que el origen nunca coincida y el frontend falle sin explicación). Expongo `Location` para que el navegador permita leerla.
 - **Bloqueo pesimista para el último administrador (*write skew*)**: si dos administradores se dan de baja a la vez, cada transacción ve "quedan dos", comprueba que sobra uno y actualiza una fila distinta; las dos confirman y no queda nadie. `@Version` no sirve (son filas distintas) y la base no puede expresarlo como restricción, así que la baja bloquea con `SELECT ... FOR UPDATE`, ordenado por `id` para evitar *deadlocks*, el conjunto de administradores activos antes de decidir. Una prueba repite la carrera 30 veces y, sin el bloqueo, falla en la primera.
 - **Contraseñas con BCrypt y política en bytes**: BCrypt solo usa los primeros 72 bytes, así que el máximo se mide en bytes UTF-8 y no en caracteres; el mínimo es de 12.

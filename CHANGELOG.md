@@ -19,6 +19,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Regla del último administrador: no se puede dar de baja al último `ADMIN` activo (`409`), con bloqueo pesimista que la hace segura frente a bajas simultáneas.
 - CORS configurable por entorno con `CORS_ALLOWED_ORIGINS`: orígenes exactos validados al arrancar (sin comodines), sin ninguno por defecto, solo para `/api/**` y con la cabecera `Location` expuesta.
 - Swagger UI con el botón **Authorize**: esquema `bearerAuth` (JWT) global, con el login excluido.
+- Usuarios iniciales (`ADMIN` y `OPERATOR` opcional) creados al arrancar desde `INITIAL_*`, sin contraseñas en el repositorio: solo se crean si no existen y nunca se modifica un usuario existente.
 
 ### Fixed
 - Los fallos de concurrencia de la base de datos (por ejemplo, un *deadlock*) responden `409` con un mensaje genérico en lugar de `500`; el bloqueo optimista de productos conserva su mensaje específico.
