@@ -26,6 +26,14 @@ inventory:
       # Orígenes del navegador permitidos, separados por comas. Sin valor, no se permite ninguno.
       allowed-origins: ${CORS_ALLOWED_ORIGINS:}
 
+  initial-users:
+    # Usuarios que se crean al arrancar SOLO si no existen (nunca se modifica uno existente).
+    # Una vez creado el primer ADMIN puedes retirar estas variables.
+    admin-username: ${INITIAL_ADMIN_USERNAME:}
+    admin-password: ${INITIAL_ADMIN_PASSWORD:}
+    operator-username: ${INITIAL_OPERATOR_USERNAME:}
+    operator-password: ${INITIAL_OPERATOR_PASSWORD:}
+
 springdoc:
   swagger-ui:
     # El token pegado en "Authorize" no se guarda en el almacenamiento del navegador: es más
