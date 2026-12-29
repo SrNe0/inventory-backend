@@ -6,6 +6,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-29
+
 ### Added
 - Tabla `app_user` (migración `V4__usuarios.sql`) con nombre de usuario único sin distinguir mayúsculas, hash de contraseña, rol (`ADMIN` u `OPERATOR`, con `CHECK`) y estado.
 - Inicio de sesión: `POST /api/v1/auth/login` emite un JWT firmado con HS256. La API valida el token con el Resource Server de Spring Security, con el algoritmo fijado en el servidor, y exige autenticación en todas las rutas salvo el login y la documentación.
@@ -72,7 +74,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Conector de MySQL.
 - Ramas `develop` y `feature/category`.
 
-[Unreleased]: https://github.com/SrNe0/inventory-backend/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/SrNe0/inventory-backend/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/SrNe0/inventory-backend/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/SrNe0/inventory-backend/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/SrNe0/inventory-backend/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/SrNe0/inventory-backend/releases/tag/v0.1.0

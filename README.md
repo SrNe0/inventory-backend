@@ -239,7 +239,7 @@ Necesita Docker en marcha: las pruebas de repositorio, de contexto y del contrat
 | 0. Base limpia | `v0.1.0` | Java 25 + Spring Boot 4.1, PostgreSQL + Flyway, CI, Dev Container, documentación | ✅ |
 | 1. Categorías y cimientos de la API | `v0.2.0` | CRUD, DTOs, validación, `ProblemDetail`, paginación, OpenAPI | ✅ |
 | 2. Productos | `v0.3.0` | SKU único, baja lógica, filtros, bloqueo optimista | ✅ |
-| 3. Seguridad | `v0.4.0` | Usuarios, JWT, roles `ADMIN`/`OPERATOR`, CORS | 🚧 |
+| 3. Seguridad | `v0.4.0` | Usuarios, JWT, roles `ADMIN`/`OPERATOR`, CORS, usuarios iniciales | ✅ |
 | 4. Movimientos de inventario | `v0.5.0` | Entradas, salidas y ajustes inmutables, concurrencia | ⏳ |
 | 5. Contenedores y CI/CD | `v0.6.0` | Docker, Actuator, imagen en GHCR, Caddy | ⏳ |
 | 6. Despliegue y demo | `v1.0.0` | Despliegue público, perfil demo, README final | ⏳ |
