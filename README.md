@@ -97,6 +97,7 @@ Abre el repositorio en VS Code con la extensión Dev Containers y elige **Reopen
 | `DB_URL` | URL JDBC que usa la API | `jdbc:postgresql://localhost:5432/inventory` |
 | `JWT_SECRET` | Clave de firma de los JWT: 256 bits en Base64, obligatoria (la API no arranca con una más corta de 32 bytes) | salida de `openssl rand -base64 32` |
 | `JWT_EXPIRATION_MINUTES` | Minutos de validez del token (opcional) | `60` |
+| `CORS_ALLOWED_ORIGINS` | Orígenes del navegador que pueden llamar a la API, separados por comas. Sin valor, no se permite ninguno | `http://localhost:3000,http://localhost:5173` |
 
 `.env` no se versiona. Ningún secreto vive en el repositorio.
 
@@ -133,6 +134,19 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
 - **Limitaciones conocidas:** no hay revocación, así que un token sigue valiendo hasta que caduca aunque se dé de baja al usuario; y el login no limita los intentos (se evaluará en la etapa de despliegue).
 - **Limitación conocida:** Spring valida el cuerpo de la petición *antes* de comprobar el rol, así que un operador que envía un cuerpo inválido a una operación de escritura recibe `400` en lugar de `403`. La operación nunca se ejecuta; solo ve los errores de validación de esa ruta.
 - Todavía no se crean usuarios iniciales: llegan con la gestión de usuarios y el arranque de la demo, dentro de esta misma etapa.
+
+### Swagger con autenticación
+
+En Swagger UI, haz `POST /api/v1/auth/login`, copia el `accessToken` de la respuesta, pulsa **Authorize** (arriba a la derecha) y pégalo sin el prefijo `Bearer `. Desde ese momento todas las llamadas desde Swagger llevan el token. El login no lo necesita. El token no se guarda en el navegador: al recargar la página hay que pegarlo de nuevo.
+
+### CORS
+
+CORS **no protege la API**: es una política del navegador que decide si el JavaScript de un sitio puede leer las respuestas de otro origen. Un `curl` o un script la ignoran, y la API sigue protegida únicamente por el token. Lo que evita es que una página ajena lea datos en el navegador de una persona autenticada.
+
+- `CORS_ALLOWED_ORIGINS` lista los orígenes exactos que pueden llamar a la API desde un navegador (por ejemplo, `https://app.ejemplo.com`). **Sin valor, no se permite ninguno.** La aplicación no arranca si la lista contiene un comodín (`*`), un origen mal formado o uno con barra final o ruta (el navegador nunca los envía así y no coincidirían).
+- Solo aplica a `/api/**`. Métodos `GET`, `POST`, `PUT`, `DELETE` y `OPTIONS`; cabeceras `Authorization`, `Content-Type` y `Accept`; sin credenciales (el token va en una cabecera, no en una cookie).
+- Se expone la cabecera `Location`: sin ella, el navegador la ocultaría al frontend y no podría leer la URL de un recurso recién creado.
+- La petición previa del navegador (`OPTIONS`, que se envía **sin token**) se atiende antes de comprobar la autenticación, y los `401` también llevan las cabeceras CORS para que el frontend pueda leer que su token caducó.
 
 ### Usuarios
 
@@ -201,6 +215,7 @@ Necesita Docker en marcha: las pruebas de repositorio, de contexto y del contrat
 - **JWT stateless con el Resource Server nativo de Spring Security (HS256)**: la API no guarda sesión, valida la firma en cada petición y fija el algoritmo en el servidor, de modo que un token que declare otro (HS384, `none`) se rechaza. El secreto sale de una variable de entorno y la aplicación no arranca si mide menos de 256 bits. Asumo una ventana de validez sin revocación a cambio de no consultar la base de datos en cada petición.
 - **Roles con anotaciones propias (`@AdminOnly`, `@AnyRole`) y una prueba guardiana**: cada endpoint declara quién puede usarlo y esa misma anotación documenta los `401` y `403` en OpenAPI. Como `anyRequest().authenticated()` dejaría abierto a cualquier usuario autenticado un endpoint al que se le olvide la anotación, una prueba recorre todos los endpoints registrados y falla si alguno no declara su regla; otra prueba (endpoint × rol) comprueba que las reglas se cumplen.
 - **Errores de seguridad con el mismo formato que el resto**: los `401` y `403` se producen en los filtros, antes de llegar a un controlador, así que `SecurityProblemHandler` delega en el mecanismo de MVC y el `ProblemDetail` lo sigue generando un único `@RestControllerAdvice`. El Resource Server tiene sus propios manejadores y hay que configurarlos aparte.
+- **CORS por entorno, con orígenes exactos y validados al arrancar**: la lista sale de una variable de entorno y no hay valor por defecto, de modo que sin configurar nada no se permite ningún origen. Rechazo los comodines y los orígenes con barra final porque son errores silenciosos (un comodín abre la API a cualquier sitio web; una barra final hace que el origen nunca coincida y el frontend falle sin explicación). Expongo `Location` para que el navegador permita leerla.
 - **Bloqueo pesimista para el último administrador (*write skew*)**: si dos administradores se dan de baja a la vez, cada transacción ve "quedan dos", comprueba que sobra uno y actualiza una fila distinta; las dos confirman y no queda nadie. `@Version` no sirve (son filas distintas) y la base no puede expresarlo como restricción, así que la baja bloquea con `SELECT ... FOR UPDATE`, ordenado por `id` para evitar *deadlocks*, el conjunto de administradores activos antes de decidir. Una prueba repite la carrera 30 veces y, sin el bloqueo, falla en la primera.
 - **Contraseñas con BCrypt y política en bytes**: BCrypt solo usa los primeros 72 bytes, así que el máximo se mide en bytes UTF-8 y no en caracteres; el mínimo es de 12.
 - **Rama `main` protegida y flujo por PR**: todo cambio entra por pull request con el job `build` (`./mvnw -B verify`) en verde y la rama actualizada respecto a `main`.
