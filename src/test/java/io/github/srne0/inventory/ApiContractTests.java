@@ -195,6 +195,34 @@ class ApiContractTests {
     }
 
     @Test
+    @DisplayName("el esquema bearerAuth (HTTP Bearer JWT) está declarado y es el requisito global")
+    void bearerAuthIsDeclaredAndGlobal() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.type").value("http"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.bearerFormat").value("JWT"))
+                .andExpect(jsonPath("$.security[0].bearerAuth").isArray());
+    }
+
+    @Test
+    @DisplayName("el login no exige token: su requisito de seguridad está vacío, y los demás heredan el global")
+    void loginOverridesTheGlobalSecurity() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(jsonPath("$.paths['/api/v1/auth/login'].post.security").isArray())
+                .andExpect(jsonPath("$.paths['/api/v1/auth/login'].post.security").isEmpty())
+                .andExpect(jsonPath("$.paths['/api/v1/categories'].get.security").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/v1/users'].post.security").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("Swagger UI no guarda el token en el navegador (persist-authorization desactivado)")
+    void swaggerDoesNotPersistTheToken() throws Exception {
+        mockMvc.perform(get("/v3/api-docs/swagger-config"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.persistAuthorization").value(false));
+    }
+
+    @Test
     @DisplayName("el precio se documenta como número con 2 decimales como máximo")
     void priceSchemaIsDocumented() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
