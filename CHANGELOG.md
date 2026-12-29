@@ -17,6 +17,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Gestión de usuarios para administradores en `/api/v1/users`: alta, listado paginado, consulta, baja lógica idempotente y reactivación. No hay registro público.
 - Restricción `@ValidPassword`: los errores de la política de contraseñas salen por campo, como el resto de validaciones.
 - Regla del último administrador: no se puede dar de baja al último `ADMIN` activo (`409`), con bloqueo pesimista que la hace segura frente a bajas simultáneas.
+- CORS configurable por entorno con `CORS_ALLOWED_ORIGINS`: orígenes exactos validados al arrancar (sin comodines), sin ninguno por defecto, solo para `/api/**` y con la cabecera `Location` expuesta.
+- Swagger UI con el botón **Authorize**: esquema `bearerAuth` (JWT) global, con el login excluido.
 
 ### Fixed
 - Los fallos de concurrencia de la base de datos (por ejemplo, un *deadlock*) responden `409` con un mensaje genérico en lugar de `500`; el bloqueo optimista de productos conserva su mensaje específico.
