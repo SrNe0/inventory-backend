@@ -45,6 +45,11 @@
 		"DB_USER": "inventory",
 		"DB_PASSWORD": "cambia-esta-clave",
 		// Solo para desarrollo dentro del contenedor; en cualquier otro entorno genera la tuya.
-		"JWT_SECRET": "ZGV2LW9ubHktc2VjcmV0LWNoYW5nZS1tZS0xMjM0NTY3ODkwMTI="
+		"JWT_SECRET": "ZGV2LW9ubHktc2VjcmV0LWNoYW5nZS1tZS0xMjM0NTY3ODkwMTI=",
+		// Usuarios de ejemplo, solo para probar el login en un Codespace. Nunca los uses fuera de él.
+		"INITIAL_ADMIN_USERNAME": "admin",
+		"INITIAL_ADMIN_PASSWORD": "dev-admin-clave-12",
+		"INITIAL_OPERATOR_USERNAME": "operador",
+		"INITIAL_OPERATOR_PASSWORD": "dev-operador-clave-12"
 	}
 }

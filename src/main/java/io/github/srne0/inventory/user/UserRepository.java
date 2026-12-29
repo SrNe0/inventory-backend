@@ -15,6 +15,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByUsernameIgnoreCase(String username);
 
+    boolean existsByRoleAndActiveTrue(Role role);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM User u WHERE u.role = :role AND u.active = true ORDER BY u.id")
     List<User> findActiveByRoleForUpdate(@Param("role") Role role);
