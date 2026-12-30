@@ -6,6 +6,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+### Added
+- Tabla `stock_movement` (migración `V5__movimientos.sql`): libro mayor de movimientos de inventario (`ENTRY`, `EXIT`, `ADJUSTMENT`) con `previous_stock`, `new_stock` y `created_by`. La base de datos impone la aritmética de cada tipo, exige motivo en los ajustes y rechaza `UPDATE` y `DELETE` con un trigger. La entidad `StockMovement` es inmutable.
+
 ## [0.4.0] - 2026-12-29
 
 ### Added
